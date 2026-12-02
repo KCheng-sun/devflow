@@ -110,13 +110,11 @@ export function setProgress(db: DatabaseSync, id: number, progress: number): Tas
       .prepare('SELECT * FROM statuses WHERE id = (SELECT status_id FROM tasks WHERE id = ?)')
       .get(id) as { progress_enabled: number; allowed_next: string } | undefined;
     if (st?.progress_enabled === 1) {
-      const allowed = new Set(JSON.parse(st.allowed_next) as number[]);
-      const targets = db
-        .prepare('SELECT id, position, is_done FROM statuses')
-        .all() as { id: number; position: number; is_done: number }[];
-      const target = targets
-        .filter((t) => allowed.has(t.id))
-        .sort((a, b) => a.position - b.position)[0];
+      // 取 allowed_next 顺序中的第一个有效目标（勾选顺序 = 用户定义的“下一个”优先级）
+      const allowed = JSON.parse(st.allowed_next) as number[];
+      const target = allowed
+        .map((id) => db.prepare('SELECT * FROM statuses WHERE id = ?').get(id) as { id: number; position: number; is_done: number } | undefined)
+        .find((r) => r !== undefined);
       if (target) {
         db.prepare(
           'UPDATE tasks SET status_id = ?, position = ?, progress = 0, completed_at = ?, updated_at = ? WHERE id = ?',

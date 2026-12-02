@@ -126,12 +126,12 @@ describe('task crud', () => {
     expect(p100.status_id).toBe(2); // 未配置 progress_enabled，停在原地
   });
 
-  it('progress 100 在启用进度的状态自动流转到列序最前目标并清零', () => {
+  it('progress 100 在启用进度的状态自动流转到 allowed_next 顺序首个目标并清零', () => {
     const db = fresh();
-    db.exec("UPDATE statuses SET progress_enabled = 1 WHERE id = 2"); // 进行中→待验证
+    db.exec("UPDATE statuses SET progress_enabled = 1, allowed_next = '[3,1,4]' WHERE id = 2"); // 与用户实际库同构：待验证在前、待办在后
     const t = createTask(db, { title: 'a', status_id: 2 });
     const moved = setProgress(db, t.id, 100);
-    expect(moved.status_id).toBe(3); // 待验证
+    expect(moved.status_id).toBe(3); // 按勾选顺序取第一个，而非列位置最前的待办
     expect(moved.progress).toBe(0);
     expect(moved.completed_at).toBeNull();
   });
