@@ -98,35 +98,44 @@ export function renderBoard(
     for (const t of tasks) {
       const card = document.createElement('div');
       card.className = 'card';
-      // 拖拽仅从卡片空白区域发起：落在交互子元素（进度/归档/输入）上时禁用，否则点击会被拖拽吞掉
-      card.addEventListener('mousedown', (e) => {
-        const interactive = (e.target as HTMLElement).closest(
-          'button, input, select, textarea, .progress-pct',
-        );
-        card.draggable = interactive === null;
-      });
-      if (status.is_done) {
-        // 完成态卡片：右上角归档入口
-        const archive = document.createElement('button');
-        archive.type = 'button';
-        archive.className = 'card-archive';
-        archive.textContent = '归档';
-        archive.title = '移入归档，不显示在看板';
-        archive.addEventListener('click', () => onArchive([t.id]));
-        card.appendChild(archive);
-      }
-      card.addEventListener('dragstart', (e) => {
+
+      // 头部：标题 + 拖拽手柄（唯一拖拽源）+ 归档（完成态）
+      const head = document.createElement('div');
+      head.className = 'card-head';
+      const name = document.createElement('div');
+      name.className = 'card-title';
+      name.textContent = t.title;
+      head.appendChild(name);
+
+      const handle = document.createElement('span');
+      handle.className = 'card-drag-handle';
+      handle.textContent = '⠿';
+      handle.title = '按住拖动';
+      handle.draggable = true;
+      handle.addEventListener('dragstart', (e) => {
         dragTask = t;
         dragTaskAllowed = state.statuses.find((s) => s.id === t.status_id)?.allowed_next ?? [];
         e.dataTransfer!.setData('text/plain', String(t.id));
         e.dataTransfer!.effectAllowed = 'move';
         card.classList.add('dragging');
       });
-      card.addEventListener('dragend', () => {
+      handle.addEventListener('dragend', () => {
         dragTask = null;
         card.classList.remove('dragging');
         card.classList.remove('insert-above', 'insert-below');
       });
+      head.appendChild(handle);
+
+      if (status.is_done) {
+        const archive = document.createElement('button');
+        archive.type = 'button';
+        archive.className = 'card-archive';
+        archive.textContent = '归档';
+        archive.title = '移入归档，不显示在看板';
+        archive.addEventListener('click', () => onArchive([t.id]));
+        head.appendChild(archive);
+      }
+      card.appendChild(head);
 
       // 同列卡片上方/下方插入指示
       card.addEventListener('dragover', (e) => {
@@ -152,10 +161,6 @@ export function renderBoard(
         dragTask = null;
       });
 
-      const name = document.createElement('div');
-      name.className = 'card-title';
-      name.textContent = t.title;
-      card.appendChild(name);
       if (status.progress_enabled) {
         // 进度条 + 可点击编辑的百分比
         const prog = document.createElement('div');
@@ -169,8 +174,14 @@ export function renderBoard(
         const pct = document.createElement('span');
         pct.className = 'progress-pct';
         pct.textContent = `${t.progress}%`;
-        pct.title = '点击修改进度';
-        pct.addEventListener('click', () => {
+        prog.title = '点击修改进度';
+        // 整行（条+数字）点击即改，比只点小字容易命中
+        prog.addEventListener('click', () => {
+          const existing = prog.querySelector('input');
+          if (existing) {
+            existing.focus(); // 编辑中点行内其他位置：只聚焦，不重开
+            return;
+          }
           const input = document.createElement('input');
           input.type = 'number';
           input.min = '0';
@@ -220,7 +231,12 @@ export function renderBoard(
         }
       }
       card.addEventListener('dblclick', (e) => {
-        if ((e.target as HTMLElement).closest('button, input, select, textarea, .progress-pct')) return;
+        if (
+          (e.target as HTMLElement).closest(
+            'button, input, select, textarea, .progress-pct, .progress-row, .card-drag-handle',
+          )
+        )
+          return;
         onEdit(t);
       });
       cards.appendChild(card);

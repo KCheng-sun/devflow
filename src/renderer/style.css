@@ -123,12 +123,28 @@ button.danger { color: var(--red); border-color: var(--red); }
 .card:hover { border-color: var(--accent); transform: translateY(-1px); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08); }
 .card.dragging { opacity: 0.4; transform: scale(1.03); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15); }
 
+.card-head { display: flex; align-items: center; gap: 6px; }
 .card-title {
+  flex: 1 1 0;
+  min-width: 0;
   font-size: 13px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.card-drag-handle {
+  flex: 0 0 auto;
+  cursor: grab;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1;
+  opacity: 0;
+  user-select: none;
+  transition: opacity .12s ease;
+}
+.card:hover .card-drag-handle { opacity: 0.7; }
+.card-drag-handle:active { cursor: grabbing; }
 
 /* 卡片进度条（仅启用进度的状态显示） */
 .col-archive {
@@ -145,9 +161,7 @@ button.danger { color: var(--red); border-color: var(--red); }
 .col-archive:hover { color: var(--accent); border-color: var(--accent); }
 
 .card-archive {
-  position: absolute;
-  top: 6px;
-  right: 6px;
+  flex: 0 0 auto;
   font-size: 11px;
   padding: 1px 6px;
   border: 1px solid transparent;
@@ -176,7 +190,7 @@ button.danger { color: var(--red); border-color: var(--red); }
 .modal h3 { margin: 0 0 12px; font-size: 15px; }
 
 /* 卡片进度条（仅启用进度的状态显示） */
-.progress-row { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.progress-row { display: flex; align-items: center; gap: 6px; margin-top: 6px; cursor: pointer; }
 .progress-track {
   flex: 1 1 0;
   height: 4px;
