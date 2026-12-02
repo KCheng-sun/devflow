@@ -46,7 +46,12 @@ export function renderBoard(
         col.classList.add('drop-ok');
       }
     });
-    col.addEventListener('dragleave', () => col.classList.remove('drop-ok'));
+    col.addEventListener('dragleave', (e) => {
+      // 指针只是从列背景移到卡片（或反向）时会触发 leave，其实并未出列：不取消高亮
+      const related = e.relatedTarget as Node | null;
+      if (related && col.contains(related)) return;
+      col.classList.remove('drop-ok');
+    });
     col.addEventListener('drop', (e) => {
       e.preventDefault();
       col.classList.remove('drop-ok');
