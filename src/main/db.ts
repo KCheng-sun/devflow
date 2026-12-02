@@ -86,10 +86,10 @@ export function openDb(path: string): DatabaseSync {
     const insert = db.prepare(
       'INSERT INTO statuses (id, name, position, color, is_done, allowed_next) VALUES (?, ?, ?, ?, ?, ?)',
     );
-    insert.run(1, '待办', 1, null, 0, JSON.stringify([2]));
-    insert.run(2, '进行中', 2, null, 0, JSON.stringify([3]));
-    insert.run(3, '待验证', 3, null, 0, JSON.stringify([4]));
-    insert.run(4, '完成', 4, null, 1, JSON.stringify([2]));
+    insert.run(1, '待办', 1, '#6b7280', 0, JSON.stringify([2]));
+    insert.run(2, '进行中', 2, '#2563eb', 0, JSON.stringify([3]));
+    insert.run(3, '待验证', 3, '#d97706', 0, JSON.stringify([4]));
+    insert.run(4, '完成', 4, '#16a34a', 1, JSON.stringify([2]));
   }
 
   const settingsCount = (db.prepare('SELECT COUNT(*) AS c FROM settings').get() as { c: number }).c;
