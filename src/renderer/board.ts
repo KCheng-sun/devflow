@@ -16,7 +16,7 @@ export function groupTasks(tasks: Task[], statuses: Status[]): { status: Status;
   }));
 }
 
-/** 到期行文案与配色：逾期红、临期橙、其余灰 */
+/** 到期行文案与配色：逾期红、临期橙、其余灰（完成态任务不走此路径） */
 function dueInfo(t: Task, leadMinutes: number): { text: string; cls: string } | null {
   if (!t.due_at) return null;
   const due = new Date(t.due_at);
@@ -95,12 +95,27 @@ export function renderBoard(
       name.className = 'card-title';
       name.textContent = t.title;
       card.appendChild(name);
-      const info = dueInfo(t, state.leadMinutes);
-      if (info) {
-        const due = document.createElement('div');
-        due.className = `card-due ${info.cls}`;
-        due.textContent = info.text;
-        card.appendChild(due);
+      if (status.is_done) {
+        // 完成态：不显示截止/逾期，改示完成时间
+        if (t.completed_at) {
+          const done = document.createElement('div');
+          done.className = 'card-due due-done';
+          done.textContent = `完成 ${new Date(t.completed_at).toLocaleString('zh-CN', {
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+          })}`;
+          card.appendChild(done);
+        }
+      } else {
+        const info = dueInfo(t, state.leadMinutes);
+        if (info) {
+          const due = document.createElement('div');
+          due.className = `card-due ${info.cls}`;
+          due.textContent = info.text;
+          card.appendChild(due);
+        }
       }
       card.addEventListener('dblclick', () => onEdit(t));
       cards.appendChild(card);

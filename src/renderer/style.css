@@ -124,6 +124,7 @@ button.danger { color: var(--red); border-color: var(--red); }
 .due-normal { color: var(--muted); }
 .due-soon { color: var(--orange); }
 .due-over { color: var(--red); font-weight: 600; }
+.due-done { color: #16a34a; }
 
 .modal-overlay {
   position: fixed;
