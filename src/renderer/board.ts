@@ -117,6 +117,9 @@ export function renderBoard(
         dragTaskAllowed = state.statuses.find((s) => s.id === t.status_id)?.allowed_next ?? [];
         e.dataTransfer!.setData('text/plain', String(t.id));
         e.dataTransfer!.effectAllowed = 'move';
+        // 拖拽鬼影用整张卡（默认只显示手柄 icon），锚点对准鼠标相对卡片的位置
+        const rect = card.getBoundingClientRect();
+        e.dataTransfer!.setDragImage(card, e.clientX - rect.left, e.clientY - rect.top);
         card.classList.add('dragging');
       });
       handle.addEventListener('dragend', () => {
