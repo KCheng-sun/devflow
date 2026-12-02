@@ -30,6 +30,7 @@ export function renderBoard(
   onEdit: (task: Task) => void,
   onMove: (taskId: number, targetStatusId: number) => void,
   onReorder: (statusId: number, orderedIds: number[]) => void,
+  onSetProgress: (taskId: number, progress: number) => void,
 ): void {
   container.replaceChildren();
   for (const { status, tasks } of groupTasks(state.tasks, state.statuses)) {
@@ -129,6 +130,46 @@ export function renderBoard(
       name.className = 'card-title';
       name.textContent = t.title;
       card.appendChild(name);
+      if (status.progress_enabled) {
+        // 进度条 + 可点击编辑的百分比
+        const prog = document.createElement('div');
+        prog.className = 'progress-row';
+        const track = document.createElement('div');
+        track.className = 'progress-track';
+        const fill = document.createElement('div');
+        fill.className = 'progress-fill';
+        fill.style.width = `${t.progress}%`;
+        track.appendChild(fill);
+        const pct = document.createElement('span');
+        pct.className = 'progress-pct';
+        pct.textContent = `${t.progress}%`;
+        pct.title = '点击修改进度';
+        pct.addEventListener('click', () => {
+          const input = document.createElement('input');
+          input.type = 'number';
+          input.min = '0';
+          input.max = '100';
+          input.value = String(t.progress);
+          input.className = 'progress-input';
+          pct.replaceWith(input);
+          input.focus();
+          input.select();
+          input.addEventListener('blur', () => {
+            input.replaceWith(pct);
+            const n = Number(input.value);
+            if (Number.isFinite(n) && n !== t.progress) onSetProgress(t.id, n);
+          });
+          input.addEventListener('keydown', (ev) => {
+            if (ev.key === 'Enter') input.blur();
+            if (ev.key === 'Escape') {
+              input.value = String(t.progress); // 取消：回写原值，blur 提交时自然判等
+              input.blur();
+            }
+          });
+        });
+        prog.append(track, pct);
+        card.appendChild(prog);
+      }
       if (status.is_done) {
         // 完成态：不显示截止/逾期，改示完成时间
         if (t.completed_at) {

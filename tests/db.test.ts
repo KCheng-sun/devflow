@@ -44,7 +44,7 @@ describe('openDb', () => {
     expect(row.value).toBe('1440');
   });
 
-  it('旧库迁移：自动补 position 列并按既有视觉顺序回填（到期升序、无到期排后）', () => {
+  it('旧库迁移：自动补 position/progress 列（statuses.progress_enabled、tasks.progress）', () => {
     // 手工建一个无 position 列的旧库
     const oldPath = join(mkdtempSync(join(tmpdir(), 'devflow-mig-')), 'old.db');
     const raw = new DatabaseSync(oldPath);
@@ -63,6 +63,8 @@ describe('openDb', () => {
     const db = openDb(oldPath);
     const order = db.prepare('SELECT title FROM tasks ORDER BY position').all() as { title: string }[];
     expect(order.map((r) => r.title)).toEqual(['早到期', '晚到期', '无到期']);
+    expect((db.prepare('SELECT progress_enabled FROM statuses WHERE id = 1').get() as { progress_enabled: number }).progress_enabled).toBe(0);
+    expect((db.prepare('SELECT progress FROM tasks LIMIT 1').get() as { progress: number }).progress).toBe(0);
   });
 
   it('openDb 幂等：二次打开不报错不重 seed', () => {

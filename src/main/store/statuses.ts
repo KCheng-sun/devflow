@@ -29,9 +29,9 @@ export function saveStatuses(db: DatabaseSync, input: StatusInput[]): Status[] {
 
   // ② upsert，构建 key→id 映射
   const keyToId = new Map<string, number>();
-  const update = db.prepare('UPDATE statuses SET name = ?, position = ?, color = ?, is_done = ? WHERE id = ?');
+  const update = db.prepare('UPDATE statuses SET name = ?, position = ?, color = ?, is_done = ?, progress_enabled = ? WHERE id = ?');
   const insert = db.prepare(
-    'INSERT INTO statuses (name, position, color, is_done, allowed_next) VALUES (?, ?, ?, ?, ?)',
+    'INSERT INTO statuses (name, position, color, is_done, progress_enabled, allowed_next) VALUES (?, ?, ?, ?, ?, ?)',
   );
 
   db.exec('BEGIN');
@@ -42,11 +42,11 @@ export function saveStatuses(db: DatabaseSync, input: StatusInput[]): Status[] {
       const tempName = `__tmp_${idx}__`;
       const pos = idx + 1;
       if (item.id !== undefined) {
-        update.run(tempName, pos, item.color, item.is_done ? 1 : 0, item.id);
+        update.run(tempName, pos, item.color, item.is_done ? 1 : 0, item.progress_enabled ? 1 : 0, item.id);
         keyToId.set(item.key, item.id);
         realNames.push({ id: item.id, name: item.name.trim() });
       } else {
-        const r = insert.run(tempName, pos, item.color, item.is_done ? 1 : 0, '[]');
+        const r = insert.run(tempName, pos, item.color, item.is_done ? 1 : 0, item.progress_enabled ? 1 : 0, '[]');
         const newId = Number(r.lastInsertRowid);
         keyToId.set(item.key, newId);
         realNames.push({ id: newId, name: item.name.trim() });

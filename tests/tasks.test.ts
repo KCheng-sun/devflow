@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { afterAll, describe, expect, it } from 'vitest';
 import { openDb } from '../src/main/db';
-import { createTask, deleteTask, listTasks, markNotified, moveTask, reorderTasks, updateTask } from '../src/main/store/tasks';
+import { createTask, deleteTask, listTasks, markNotified, moveTask, reorderTasks, setProgress, updateTask } from '../src/main/store/tasks';
 
 const dbs: DatabaseSync[] = [];
 const fresh = () => {
@@ -113,6 +113,40 @@ describe('task crud', () => {
     const a = createTask(db, { title: 'a', status_id: 1 });
     const b = createTask(db, { title: 'b', status_id: 2 });
     expect(() => reorderTasks(db, 1, [a.id, b.id])).toThrow(/状态/);
+  });
+
+  it('setProgress 夹取 0-100，未启用进度时改值不动列', () => {
+    const db = fresh();
+    const t = createTask(db, { title: 'a', status_id: 2 });
+    expect(t.progress).toBe(0);
+    expect(setProgress(db, t.id, 150).progress).toBe(100);
+    expect(setProgress(db, t.id, -5).progress).toBe(0);
+    const p100 = setProgress(db, t.id, 100);
+    expect(p100.progress).toBe(100);
+    expect(p100.status_id).toBe(2); // 未配置 progress_enabled，停在原地
+  });
+
+  it('progress 100 在启用进度的状态自动流转到列序最前目标并清零', () => {
+    const db = fresh();
+    db.exec("UPDATE statuses SET progress_enabled = 1 WHERE id = 2"); // 进行中→待验证
+    const t = createTask(db, { title: 'a', status_id: 2 });
+    const moved = setProgress(db, t.id, 100);
+    expect(moved.status_id).toBe(3); // 待验证
+    expect(moved.progress).toBe(0);
+    expect(moved.completed_at).toBeNull();
+  });
+
+  it('启用进度但无流转目标时停在 100；moveTask 换列清零 progress', () => {
+    const db = fresh();
+    db.exec("UPDATE statuses SET progress_enabled = 1, allowed_next = '[]' WHERE id = 1");
+    const t = createTask(db, { title: 'a', status_id: 1 });
+    expect(setProgress(db, t.id, 100).status_id).toBe(1); // 无处可去
+
+    db.exec("UPDATE statuses SET progress_enabled = 1 WHERE id = 2");
+    const t2 = createTask(db, { title: 'b', status_id: 2 });
+    setProgress(db, t2.id, 60);
+    const moved = moveTask(db, t2.id, 3); // 手动拖到待验证
+    expect(moved.progress).toBe(0);
   });
 
   it('markNotified 置位对应列', () => {

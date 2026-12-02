@@ -4,6 +4,7 @@ export interface Status {
   position: number;
   color: string | null;
   is_done: boolean;
+  progress_enabled: boolean; // 该状态下卡片显示百分比进度，100 时自动流转
   allowed_next: number[];
 }
 
@@ -13,6 +14,7 @@ export interface StatusInput {
   name: string;
   color: string | null;
   is_done: boolean;
+  progress_enabled: boolean;
   allowed_next: string[]; // 引用同批次 key
 }
 
@@ -22,6 +24,7 @@ export interface Task {
   description: string;
   status_id: number;
   position: number; // 同状态内的序号（1 起，新进入排在末尾）
+  progress: number; // 当前状态内的工作进度 0-100，换状态时清零
   start_at: string | null;
   due_at: string | null;
   created_at: string;

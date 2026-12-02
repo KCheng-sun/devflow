@@ -26,6 +26,7 @@ const toInput = (list: Status[]): StatusInput[] =>
     name: s.name,
     color: s.color,
     is_done: s.is_done,
+    progress_enabled: s.progress_enabled,
     allowed_next: s.allowed_next.map((id) => `k${id}`),
   }));
 
@@ -46,7 +47,7 @@ describe('saveStatuses', () => {
     const db = fresh();
     const input = toInput(listStatuses(db));
     input.find((i) => i.name === '待办')!.allowed_next = ['k2', 'blk'];
-    input.push({ key: 'blk', name: '阻塞', color: null, is_done: false, allowed_next: [] });
+    input.push({ key: 'blk', name: '阻塞', color: null, is_done: false, progress_enabled: false, allowed_next: [] });
     const result = saveStatuses(db, input);
     const blocked = result.find((s) => s.name === '阻塞');
     expect(blocked).toBeDefined();
@@ -77,6 +78,18 @@ describe('saveStatuses', () => {
     input[1].name = ' A ';
     input[0].name = 'A';
     expect(() => saveStatuses(db, input)).toThrow(/重复/);
+  });
+
+  it('progress_enabled 随保存往返', () => {
+    const db = fresh();
+    let list = saveStatuses(db, toInput(listStatuses(db)));
+    expect(list.every((s) => !s.progress_enabled)).toBe(true);
+
+    const input = toInput(list);
+    input.find((i) => i.name === '进行中')!.progress_enabled = true;
+    list = saveStatuses(db, input);
+    expect(list.find((s) => s.name === '进行中')?.progress_enabled).toBe(true);
+    expect(list.find((s) => s.name === '待办')?.progress_enabled).toBe(false);
   });
 
   it('空列表 → 抛错；无 is_done → 抛错', () => {

@@ -96,8 +96,34 @@ export function moveTask(db: DatabaseSync, id: number, targetStatusId: number): 
   }
   const targetDone = targetRow.is_done === 1;
   db.prepare(
-    'UPDATE tasks SET status_id = ?, position = ?, completed_at = ?, updated_at = ? WHERE id = ?',
+    'UPDATE tasks SET status_id = ?, position = ?, progress = 0, completed_at = ?, updated_at = ? WHERE id = ?',
   ).run(targetStatusId, nextPosition(db, targetStatusId), targetDone ? now() : null, now(), id);
+  return rowToTask(getTaskRow(db, id));
+}
+
+/** 设进度（夹取 0-100）。启用进度的状态打满 100 时自动流转到 allowed_next 中列序最靠前的目标，并清零进度 */
+export function setProgress(db: DatabaseSync, id: number, progress: number): Task {
+  const p = Math.max(0, Math.min(100, Math.round(progress)));
+  db.prepare('UPDATE tasks SET progress = ?, updated_at = ? WHERE id = ?').run(p, now(), id);
+  if (p === 100) {
+    const st = db
+      .prepare('SELECT * FROM statuses WHERE id = (SELECT status_id FROM tasks WHERE id = ?)')
+      .get(id) as { progress_enabled: number; allowed_next: string } | undefined;
+    if (st?.progress_enabled === 1) {
+      const allowed = new Set(JSON.parse(st.allowed_next) as number[]);
+      const targets = db
+        .prepare('SELECT id, position, is_done FROM statuses')
+        .all() as { id: number; position: number; is_done: number }[];
+      const target = targets
+        .filter((t) => allowed.has(t.id))
+        .sort((a, b) => a.position - b.position)[0];
+      if (target) {
+        db.prepare(
+          'UPDATE tasks SET status_id = ?, position = ?, progress = 0, completed_at = ?, updated_at = ? WHERE id = ?',
+        ).run(target.id, nextPosition(db, target.id), target.is_done === 1 ? now() : null, now(), id);
+      }
+    }
+  }
   return rowToTask(getTaskRow(db, id));
 }
 

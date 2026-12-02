@@ -43,6 +43,14 @@ async function refresh(): Promise<void> {
         alert(e instanceof Error ? e.message : String(e));
       }
     },
+    async (taskId, progress) => {
+      try {
+        await api.tasksSetProgress(taskId, progress);
+        await refresh();
+      } catch (e) {
+        alert(e instanceof Error ? e.message : String(e));
+      }
+    },
   );
 }
 

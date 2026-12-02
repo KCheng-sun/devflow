@@ -9,6 +9,8 @@ interface RowState {
   name: string;
   color: string;
   isDone: boolean;
+  /** 该状态启用百分比进度：卡片显示进度，打满 100 自动流转 */
+  progressEnabled: boolean;
   /** 允许流转到的目标（引用其他行的 key） */
   allowed: Set<string>;
 }
@@ -21,6 +23,7 @@ function toRows(statuses: Status[]): RowState[] {
     name: s.name,
     color: s.color ?? '#9ca3af',
     isDone: s.is_done,
+    progressEnabled: s.progress_enabled,
     allowed: new Set(s.allowed_next.map((id) => keyOf.get(id)).filter((k): k is string => k !== undefined)),
   }));
 }
@@ -32,6 +35,7 @@ function toInput(rows: RowState[]): StatusInput[] {
     name: r.name,
     color: r.color,
     is_done: r.isDone,
+    progress_enabled: r.progressEnabled,
     allowed_next: [...r.allowed],
   }));
 }
@@ -135,7 +139,16 @@ export async function openSettingsDialog(refresh: () => Promise<void>): Promise<
       done.appendChild(doneCb);
       done.appendChild(document.createTextNode('完成态'));
 
-      line.append(up, down, name, color, done, del);
+      const prog = document.createElement('label');
+      prog.className = 'inline-label';
+      const progCb = document.createElement('input');
+      progCb.type = 'checkbox';
+      progCb.checked = row.progressEnabled;
+      progCb.addEventListener('change', () => (row.progressEnabled = progCb.checked));
+      prog.appendChild(progCb);
+      prog.appendChild(document.createTextNode('进度'));
+
+      line.append(up, down, name, color, done, prog, del);
       el.appendChild(line);
 
       // 允许流转目标：多选下拉
@@ -196,6 +209,7 @@ export async function openSettingsDialog(refresh: () => Promise<void>): Promise<
       name: '',
       color: '#9ca3af',
       isDone: false,
+      progressEnabled: false,
       allowed: new Set(),
     });
     renderRows();

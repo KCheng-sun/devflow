@@ -7,6 +7,7 @@ export interface StatusRow {
   position: number;
   color: string | null;
   is_done: number;
+  progress_enabled: number;
   allowed_next: string;
 }
 
@@ -16,6 +17,7 @@ export interface TaskRow {
   description: string;
   status_id: number;
   position: number;
+  progress: number;
   start_at: string | null;
   due_at: string | null;
   created_at: string;
@@ -32,6 +34,7 @@ export function rowToStatus(r: StatusRow): Status {
     position: r.position,
     color: r.color,
     is_done: r.is_done === 1,
+    progress_enabled: r.progress_enabled === 1,
     allowed_next: JSON.parse(r.allowed_next) as number[],
   };
 }
@@ -43,6 +46,7 @@ export function rowToTask(r: TaskRow): Task {
     description: r.description,
     status_id: r.status_id,
     position: r.position,
+    progress: r.progress,
     start_at: r.start_at,
     due_at: r.due_at,
     created_at: r.created_at,
@@ -62,6 +66,7 @@ export function openDb(path: string): DatabaseSync {
       position     INTEGER NOT NULL,
       color        TEXT,
       is_done      INTEGER NOT NULL DEFAULT 0,
+      progress_enabled INTEGER NOT NULL DEFAULT 0,
       allowed_next TEXT NOT NULL DEFAULT '[]'
     );
     CREATE TABLE IF NOT EXISTS tasks (
@@ -70,6 +75,7 @@ export function openDb(path: string): DatabaseSync {
       description       TEXT NOT NULL DEFAULT '',
       status_id         INTEGER NOT NULL REFERENCES statuses(id),
       position          INTEGER NOT NULL DEFAULT 0,
+      progress          INTEGER NOT NULL DEFAULT 0,
       start_at          TEXT,
       due_at            TEXT,
       created_at        TEXT NOT NULL,
@@ -102,15 +108,27 @@ export function openDb(path: string): DatabaseSync {
     }
   }
 
+  // 旧库迁移：补 progress 相关列（独立于 position 迁移，逐列判断）
+  {
+    const stCols = db.prepare('PRAGMA table_info(statuses)').all() as { name: string }[];
+    if (!stCols.some((c) => c.name === 'progress_enabled')) {
+      db.exec('ALTER TABLE statuses ADD COLUMN progress_enabled INTEGER NOT NULL DEFAULT 0');
+    }
+    const tCols = db.prepare('PRAGMA table_info(tasks)').all() as { name: string }[];
+    if (!tCols.some((c) => c.name === 'progress')) {
+      db.exec('ALTER TABLE tasks ADD COLUMN progress INTEGER NOT NULL DEFAULT 0');
+    }
+  }
+
   const statusCount = (db.prepare('SELECT COUNT(*) AS c FROM statuses').get() as { c: number }).c;
   if (statusCount === 0) {
     const insert = db.prepare(
-      'INSERT INTO statuses (id, name, position, color, is_done, allowed_next) VALUES (?, ?, ?, ?, ?, ?)',
+      'INSERT INTO statuses (id, name, position, color, is_done, progress_enabled, allowed_next) VALUES (?, ?, ?, ?, ?, ?, ?)',
     );
-    insert.run(1, '待办', 1, '#6b7280', 0, JSON.stringify([2]));
-    insert.run(2, '进行中', 2, '#2563eb', 0, JSON.stringify([3]));
-    insert.run(3, '待验证', 3, '#d97706', 0, JSON.stringify([4]));
-    insert.run(4, '完成', 4, '#16a34a', 1, JSON.stringify([2]));
+    insert.run(1, '待办', 1, '#6b7280', 0, 0, JSON.stringify([2]));
+    insert.run(2, '进行中', 2, '#2563eb', 0, 0, JSON.stringify([3]));
+    insert.run(3, '待验证', 3, '#d97706', 0, 0, JSON.stringify([4]));
+    insert.run(4, '完成', 4, '#16a34a', 1, 0, JSON.stringify([2]));
   }
 
   const settingsCount = (db.prepare('SELECT COUNT(*) AS c FROM settings').get() as { c: number }).c;
