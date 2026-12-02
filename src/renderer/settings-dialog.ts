@@ -141,12 +141,17 @@ export async function openSettingsDialog(refresh: () => Promise<void>): Promise<
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'flow-btn';
+      const prefix = document.createElement('span');
+      prefix.className = 'flow-prefix';
+      prefix.textContent = '允许流转到：';
+      const value = document.createElement('span');
+      value.className = 'flow-value';
       const refreshLabel = () => {
         const names = [...row.allowed]
           .map((k) => rows.find((r) => r.key === k)?.name ?? '')
           .filter(Boolean);
-        btn.textContent = names.length > 0 ? names.join('、') : '未设置流转目标';
-        btn.classList.toggle('placeholder', names.length === 0);
+        value.textContent = names.length > 0 ? names.join('、') : '未设置';
+        value.classList.toggle('placeholder', names.length === 0);
       };
       const panel = document.createElement('div');
       panel.className = 'flow-panel';
@@ -171,6 +176,7 @@ export async function openSettingsDialog(refresh: () => Promise<void>): Promise<
         panel.hidden = !panel.hidden;
       });
       refreshLabel();
+      btn.append(prefix, value);
       flow.append(btn, panel);
       el.appendChild(flow);
       flowSection.appendChild(el);

@@ -210,9 +210,10 @@ button.danger { color: var(--red); border-color: var(--red); }
   font-size: 11px;
 }
 .flow-btn {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   width: 100%;
-  text-align: left;
   font-family: inherit;
   font-size: 13px;
   padding: 6px 8px;
@@ -220,12 +221,17 @@ button.danger { color: var(--red); border-color: var(--red); }
   border-radius: 6px;
   background: #fff;
   color: var(--text);
+}
+.flow-btn:hover { border-color: var(--accent); }
+.flow-prefix { flex: 0 0 auto; color: var(--muted); }
+.flow-value {
+  flex: 1 1 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  text-align: left;
 }
-.flow-btn.placeholder { color: var(--muted); }
-.flow-btn:hover { border-color: var(--accent); }
+.flow-value.placeholder { color: var(--muted); }
 .flow-panel {
   position: absolute;
   left: 0;
