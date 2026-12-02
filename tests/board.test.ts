@@ -8,6 +8,7 @@ const status = (id: number, position: number, name = `S${id}`): Status => ({
   position,
   color: null,
   is_done: false,
+  progress_enabled: false,
   allowed_next: [],
 });
 
@@ -17,6 +18,7 @@ const task = (id: number, status_id: number, over: Partial<Task> = {}): Task => 
   description: '',
   status_id,
   position: id,
+  progress: 0,
   start_at: null,
   due_at: null,
   created_at: '2026-12-01T00:00:00',

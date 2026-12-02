@@ -6,6 +6,7 @@ describe('shared types compile', () => {
     const s: Status = {
       id: 1,
       name: '待办',
+      progress_enabled: false,
       position: 1,
       color: null,
       is_done: false,

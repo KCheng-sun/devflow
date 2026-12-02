@@ -86,6 +86,7 @@ button.danger { color: var(--red); border-color: var(--red); }
   flex: 1 1 0;
   min-height: 0;
   overflow-y: auto;
+  padding-top: 6px; /* 悬停上浮动效不至于贴上/遮挡列上边框 */
 }
 
 .column.drop-ok { border-color: var(--accent); background: #eef4ff; }
