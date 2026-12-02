@@ -36,17 +36,24 @@ export function saveStatuses(db: DatabaseSync, input: StatusInput[]): Status[] {
 
   db.exec('BEGIN');
   try {
+    // 两阶段写入名字：先写临时名避免逐行 UPDATE 撞 UNIQUE（换名腾位场景），再回写真名
+    const realNames: { id: number; name: string }[] = [];
     input.forEach((item, idx) => {
-      const name = item.name.trim();
+      const tempName = `__tmp_${idx}__`;
       const pos = idx + 1;
       if (item.id !== undefined) {
-        update.run(name, pos, item.color, item.is_done ? 1 : 0, item.id);
+        update.run(tempName, pos, item.color, item.is_done ? 1 : 0, item.id);
         keyToId.set(item.key, item.id);
+        realNames.push({ id: item.id, name: item.name.trim() });
       } else {
-        const r = insert.run(name, pos, item.color, item.is_done ? 1 : 0, '[]');
-        keyToId.set(item.key, Number(r.lastInsertRowid));
+        const r = insert.run(tempName, pos, item.color, item.is_done ? 1 : 0, '[]');
+        const newId = Number(r.lastInsertRowid);
+        keyToId.set(item.key, newId);
+        realNames.push({ id: newId, name: item.name.trim() });
       }
     });
+    const writeName = db.prepare('UPDATE statuses SET name = ? WHERE id = ?');
+    for (const { id, name } of realNames) writeName.run(name, id);
 
     // ③ 二遍回写 allowed_next（悬空 key 丢弃 = 删除状态时清理引用）
     const writeNext = db.prepare('UPDATE statuses SET allowed_next = ? WHERE id = ?');

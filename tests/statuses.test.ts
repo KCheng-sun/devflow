@@ -87,6 +87,17 @@ describe('saveStatuses', () => {
     expect(() => saveStatuses(db, input)).toThrow(/完成/);
   });
 
+  it('换名腾位：一次保存中 A 改成 B 的旧名 → 成功（不受 UNIQUE 约束影响）', () => {
+    const db = fresh();
+    const input = toInput(listStatuses(db));
+    // 待办(id1) → 改名为「进行中」（旧名将腾出）；进行中(id2) → 改名为「开发中」
+    input.find((i) => i.id === 1)!.name = '进行中';
+    input.find((i) => i.id === 2)!.name = '开发中';
+    const result = saveStatuses(db, input);
+    expect(result.map((s) => s.name).sort()).toEqual(['开发中', '完成', '进行中', '待验证'].sort());
+    expect(new Set(result.map((s) => s.name)).size).toBe(4);
+  });
+
   it('未知 id → 抛错（信任边界）', () => {
     const db = fresh();
     const input = toInput(listStatuses(db));
