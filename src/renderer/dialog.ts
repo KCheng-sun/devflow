@@ -1,5 +1,6 @@
 import type { Status, Task } from '../shared/types';
 import { api } from './api';
+import { autoHideScrollbar } from './scrollbar';
 
 /** datetime-local 需要 'YYYY-MM-DDTHH:mm' 的本地时间字符串 */
 function toLocalInput(iso: string | null): string {
@@ -35,6 +36,7 @@ export function openTaskDialog(
 
   const modal = document.createElement('form');
   modal.className = 'modal';
+  autoHideScrollbar(modal);
 
   const addField = (label: string, el: HTMLElement) => {
     const l = document.createElement('label');

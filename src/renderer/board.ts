@@ -1,4 +1,5 @@
 import type { Status, Task } from '../shared/types';
+import { autoHideScrollbar } from './scrollbar';
 
 /** 列按 position 升序；列内按任务 position 升序（手动/进入顺序） */
 export function groupTasks(tasks: Task[], statuses: Status[]): { status: Status; tasks: Task[] }[] {
@@ -75,6 +76,7 @@ export function renderBoard(
 
     const cards = document.createElement('div');
     cards.className = 'cards';
+    autoHideScrollbar(cards);
     col.appendChild(cards);
 
     for (const t of tasks) {

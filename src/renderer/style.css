@@ -9,10 +9,11 @@
 
 * { box-sizing: border-box; }
 
-/* 细滚动条：不遮挡容器圆角（原生方头条会盖住右上下圆角） */
+/* 细滚动条：不遮挡容器圆角（原生方头条会盖住右上下圆角）；滑块仅滚动中可见 */
 ::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-thumb { background: #c4c4c4; border-radius: 4px; }
-::-webkit-scrollbar-thumb:hover { background: #a8a8a8; }
+::-webkit-scrollbar-thumb { background: transparent; border-radius: 4px; }
+.scrolling::-webkit-scrollbar-thumb { background: #c4c4c4; }
+.scrolling::-webkit-scrollbar-thumb:hover { background: #a8a8a8; }
 ::-webkit-scrollbar-track { background: transparent; }
 /* 轨道上下各留 10px，滑块不越过容器圆角 */
 ::-webkit-scrollbar-button:vertical:start:decrement,

@@ -1,5 +1,6 @@
 import type { Status, StatusInput } from '../shared/types';
 import { api } from './api';
+import { autoHideScrollbar } from './scrollbar';
 
 interface RowState {
   key: string;
@@ -46,6 +47,7 @@ export async function openSettingsDialog(refresh: () => Promise<void>): Promise<
   overlay.className = 'modal-overlay';
   const modal = document.createElement('form');
   modal.className = 'modal modal-wide';
+  autoHideScrollbar(modal);
 
   const heading = (text: string) => {
     const h = document.createElement('div');
@@ -155,6 +157,7 @@ export async function openSettingsDialog(refresh: () => Promise<void>): Promise<
       };
       const panel = document.createElement('div');
       panel.className = 'flow-panel';
+      autoHideScrollbar(panel);
       panel.hidden = true;
       for (const other of rows) {
         if (other.key === row.key) continue;

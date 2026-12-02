@@ -1,6 +1,7 @@
 import './renderer/style.css';
 import { api } from './renderer/api';
 import { renderBoard } from './renderer/board';
+import { autoHideScrollbar } from './renderer/scrollbar';
 import { openTaskDialog } from './renderer/dialog';
 import { openSettingsDialog } from './renderer/settings-dialog';
 import type { Status, Task } from './shared/types';
@@ -13,6 +14,7 @@ interface BoardState {
 
 let state: BoardState = { tasks: [], statuses: [], leadMinutes: 1440 };
 const boardEl = document.getElementById('board')!;
+autoHideScrollbar(boardEl); // 列挤不下时的横向滚动条同样只滚动时可见
 
 async function refresh(): Promise<void> {
   const [tasks, statuses, lead] = await Promise.all([
