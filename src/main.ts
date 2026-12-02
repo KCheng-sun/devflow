@@ -12,8 +12,8 @@ let mainWindow: BrowserWindow | null = null;
 if (started) {
   app.quit();
 } else {
-  // Windows toast 通知必需：无 AUMID 时系统会静默丢弃 dev 模式通知
-  app.setAppUserModelId('com.devflow.app');
+  // Windows toast 通知必需；开发实例用独立 AUMID，避免被开始菜单里旧安装版快捷方式的图标占据任务栏
+  app.setAppUserModelId(app.isPackaged ? 'com.devflow.app' : 'com.devflow.app.dev');
 
   // 单实例锁：二次启动不再起新实例，而是唤起已有窗口
   const gotLock = app.requestSingleInstanceLock();
