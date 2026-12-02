@@ -4,7 +4,7 @@ import started from 'electron-squirrel-startup';
 import { openDb } from './main/db';
 import { registerIpc } from './main/ipc';
 import { startTicker } from './main/reminder/ticker';
-import { createTray, enableHideOnClose, updateTrayTooltip } from './main/tray';
+import { createTray, enableHideOnClose, makeAppIcon, updateTrayTooltip } from './main/tray';
 
 let mainWindow: BrowserWindow | null = null;
 
@@ -36,6 +36,7 @@ if (started) {
       width: 1200,
       height: 800,
       title: 'DevFlow',
+      icon: makeAppIcon(), // 任务栏/Alt-Tab 图标（开发模式；安装版用 exe 内嵌图标）
       webPreferences: {
         preload: path.join(__dirname, 'preload.cjs'),
       },

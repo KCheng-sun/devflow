@@ -45,6 +45,7 @@ header {
 }
 
 .app-title { font-size: 16px; font-weight: 700; }
+.app-logo { width: 22px; height: 22px; }
 
 header button { padding: 6px 10px; }
 
