@@ -69,6 +69,14 @@ export async function openSettingsDialog(refresh: () => Promise<void>): Promise<
   addRow.textContent = '＋ 新增状态';
   flowSection.appendChild(addRow);
 
+  // 点 modal 内其他地方时收起所有多选下拉
+  modal.addEventListener('click', (ev) => {
+    for (const p of modal.querySelectorAll<HTMLElement>('.flow-panel')) {
+      const wrap = p.closest('.flow-select');
+      if (!wrap?.contains(ev.target as Node)) p.hidden = true;
+    }
+  });
+
   const renderRows = () => {
     flowSection.querySelectorAll('.status-row').forEach((el) => el.remove());
     rows.forEach((row, idx) => {
@@ -127,11 +135,21 @@ export async function openSettingsDialog(refresh: () => Promise<void>): Promise<
       line.append(up, down, name, color, done, del);
       el.appendChild(line);
 
-      // 允许流转目标（勾选其他状态）
-      const flow = document.createElement('details');
-      const summary = document.createElement('summary');
-      summary.textContent = `允许流转到（${row.allowed.size}）`;
-      flow.appendChild(summary);
+      // 允许流转目标：多选下拉
+      const flow = document.createElement('div');
+      flow.className = 'flow-select';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'flow-btn';
+      const refreshLabel = () => {
+        const names = [...row.allowed]
+          .map((k) => rows.find((r) => r.key === k)?.name ?? '')
+          .filter(Boolean);
+        btn.textContent = (names.length > 0 ? names.join('、') : '未设置流转目标') + ' ▾';
+      };
+      const panel = document.createElement('div');
+      panel.className = 'flow-panel';
+      panel.hidden = true;
       for (const other of rows) {
         if (other.key === row.key) continue;
         const lab = document.createElement('label');
@@ -142,12 +160,17 @@ export async function openSettingsDialog(refresh: () => Promise<void>): Promise<
         cb.addEventListener('change', () => {
           if (cb.checked) row.allowed.add(other.key);
           else row.allowed.delete(other.key);
-          summary.textContent = `允许流转到（${row.allowed.size}）`;
+          refreshLabel();
         });
         lab.appendChild(cb);
         lab.appendChild(document.createTextNode(other.name || '（未命名）'));
-        flow.appendChild(lab);
+        panel.appendChild(lab);
       }
+      btn.addEventListener('click', () => {
+        panel.hidden = !panel.hidden;
+      });
+      refreshLabel();
+      flow.append(btn, panel);
       el.appendChild(flow);
       flowSection.appendChild(el);
     });

@@ -160,13 +160,39 @@ button.danger { color: var(--red); border-color: var(--red); }
 .settings-heading { font-weight: 600; font-size: 13px; margin: 10px 0 6px; }
 .settings-section { display: flex; flex-direction: column; gap: 6px; }
 
-.status-row { border: 1px solid var(--border); border-radius: 6px; padding: 6px; }
+.status-row { border: 1px solid var(--border); border-radius: 6px; padding: 6px; position: relative; }
 .status-line { display: flex; align-items: center; gap: 6px; }
 .status-line input[type='text'] { flex: 1; }
 .status-line input[type='color'] { width: 34px; height: 26px; padding: 0; border: 1px solid var(--border); border-radius: 4px; }
 
-.status-row details { margin-top: 6px; font-size: 12px; }
-.status-row details summary { color: var(--muted); cursor: pointer; margin-bottom: 4px; }
+.flow-select { margin-top: 6px; }
+.flow-btn {
+  width: 100%;
+  text-align: left;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.flow-panel {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 100%;
+  margin-top: 2px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  padding: 6px;
+  z-index: 20;
+  max-height: 180px;
+  overflow-y: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
 
 .inline-label { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; margin-right: 8px; }
 .inline-label input[type='checkbox'] { width: auto; }
