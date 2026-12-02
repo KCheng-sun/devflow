@@ -46,6 +46,8 @@ header {
 
 .app-title { font-size: 16px; font-weight: 700; }
 
+header button { padding: 6px 10px; }
+
 header .spacer { flex: 1; }
 
 button {
