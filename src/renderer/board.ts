@@ -107,22 +107,22 @@ export function renderBoard(
       name.textContent = t.title;
       head.appendChild(name);
 
-      const handle = document.createElement('span');
-      handle.className = 'card-drag-handle';
-      handle.textContent = '⠿';
-      handle.title = '按住拖动';
-      handle.draggable = true;
-      handle.addEventListener('dragstart', (e) => {
+      // 整卡可拖；但按在进度条/归档按钮等交互元素上时禁用拖拽，避免吞掉交互
+      card.draggable = true;
+      card.addEventListener('mousedown', (e) => {
+        const interactive = (e.target as HTMLElement).closest(
+          'button, input, select, textarea, .progress-track',
+        );
+        card.draggable = interactive === null;
+      });
+      card.addEventListener('dragstart', (e) => {
         dragTask = t;
         dragTaskAllowed = state.statuses.find((s) => s.id === t.status_id)?.allowed_next ?? [];
         e.dataTransfer!.setData('text/plain', String(t.id));
         e.dataTransfer!.effectAllowed = 'move';
-        // 拖拽鬼影用整张卡（默认只显示手柄 icon），锚点对准鼠标相对卡片的位置
-        const rect = card.getBoundingClientRect();
-        e.dataTransfer!.setDragImage(card, e.clientX - rect.left, e.clientY - rect.top);
         card.classList.add('dragging');
       });
-      handle.addEventListener('dragend', () => {
+      card.addEventListener('dragend', () => {
         dragTask = null;
         card.classList.remove('dragging');
         card.classList.remove('insert-above', 'insert-below');
@@ -137,7 +137,6 @@ export function renderBoard(
         archive.addEventListener('click', () => onArchive([t.id]));
         head.appendChild(archive);
       }
-      head.appendChild(handle); // 手柄最靠右，归档在其左
       card.appendChild(head);
 
       // 同列卡片上方/下方插入指示
@@ -231,12 +230,7 @@ export function renderBoard(
         }
       }
       card.addEventListener('dblclick', (e) => {
-        if (
-          (e.target as HTMLElement).closest(
-            'button, input, select, textarea, .progress-pct, .progress-row, .card-drag-handle',
-          )
-        )
-          return;
+        if ((e.target as HTMLElement).closest('button, input, select, textarea, .progress-row')) return;
         onEdit(t);
       });
       cards.appendChild(card);

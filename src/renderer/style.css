@@ -133,19 +133,6 @@ button.danger { color: var(--red); border-color: var(--red); }
   white-space: nowrap;
 }
 
-.card-drag-handle {
-  flex: 0 0 auto;
-  cursor: grab;
-  color: var(--muted);
-  font-size: 14px;
-  line-height: 1;
-  opacity: 0;
-  user-select: none;
-  transition: opacity .12s ease;
-}
-.card:hover .card-drag-handle { opacity: 0.7; }
-.card-drag-handle:active { cursor: grabbing; }
-
 /* 卡片进度条（仅启用进度的状态显示） */
 .col-archive {
   margin-left: auto;
@@ -202,14 +189,14 @@ button.danger { color: var(--red); border-color: var(--red); }
 .progress-track {
   position: relative;
   flex: 1 1 0;
-  height: 4px;
+  height: 8px;
   border-radius: 99px;
   background: #e5e7eb;
   overflow: hidden;
   cursor: pointer; /* 按用户习惯：小手 */
   touch-action: none; /* 拖动不触发滚动 */
 }
-.progress-track::before { content: ''; position: absolute; inset: -6px 0; } /* 扩大可抓取热区 */
+.progress-track::before { content: ''; position: absolute; inset: -4px 0; } /* 扩大可抓取热区 */
 .progress-fill {
   height: 100%;
   border-radius: 99px;
