@@ -216,7 +216,7 @@ button.danger { color: var(--red); border-color: var(--red); }
 
 .card-due { font-size: 12px; margin-top: 4px; }
 .due-normal { color: var(--muted); }
-.due-soon { color: var(--orange); }
+.due-soon { color: #eab308; }
 .due-over { color: var(--red); font-weight: 600; }
 .due-done { color: #16a34a; }
 

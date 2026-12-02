@@ -1,16 +1,19 @@
 import { app, BrowserWindow, Menu, Tray, nativeImage, type NativeImage } from 'electron';
 import { deflateSync } from 'node:zlib';
 
-/** 16x16 纯色 PNG（中心白点），运行时生成，避免资源文件 */
-function makeTrayIcon(): NativeImage {
-  const W = 16;
-  const H = 16;
+/** 蓝底白点纯色 PNG（中心白点），运行时生成，避免资源文件；size 任意（托盘 16 / 窗口 256） */
+function makeIcon(size: number): NativeImage {
+  const W = size;
+  const H = size;
   const [r, g, b] = [37, 99, 235];
+  const dot = Math.max(2, Math.round(size / 4));
+  const dotStart = Math.round((size - dot) / 2);
+  const dotEnd = dotStart + dot - 1;
   const raw = Buffer.alloc(H * (1 + W * 4));
   for (let y = 0; y < H; y++) {
     const row = y * (1 + W * 4);
     for (let x = 0; x < W; x++) {
-      const inDot = x >= 6 && x <= 9 && y >= 6 && y <= 9;
+      const inDot = x >= dotStart && x <= dotEnd && y >= dotStart && y <= dotEnd;
       const o = row + 1 + x * 4;
       raw[o] = inDot ? 255 : r;
       raw[o + 1] = inDot ? 255 : g;
@@ -50,10 +53,15 @@ function makeTrayIcon(): NativeImage {
   return nativeImage.createFromBuffer(png);
 }
 
+/** 应用图标（256，弹窗/窗口用）与托盘图标（16）共用同一设计 */
+export function makeAppIcon(): NativeImage {
+  return makeIcon(256);
+}
+
 let tray: Tray | null = null;
 
 export function createTray(getWin: () => BrowserWindow | null): Tray {
-  tray = new Tray(makeTrayIcon());
+  tray = new Tray(makeIcon(16));
   tray.setToolTip('devflow');
   const menu = Menu.buildFromTemplate([
     { label: '显示主窗口', click: () => showMain(getWin()) },

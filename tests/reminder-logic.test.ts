@@ -63,15 +63,17 @@ describe('findDueNotifications', () => {
 });
 
 describe('notificationText', () => {
-  it('临期：还有 X 小时到期（四舍五入）', () => {
+  it('临期：≥1 小时用小时，不足 1 小时用分钟', () => {
     const t = task({ due_at: iso(minutes(150)) }); // 2.5h → 3
     expect(notificationText(t, 'upcoming', NOW)).toBe('《登录页 UI》还有 3 小时到期');
+    const t5 = task({ due_at: iso(minutes(5)) });
+    expect(notificationText(t5, 'upcoming', NOW)).toBe('《登录页 UI》还有 5 分钟到期');
   });
 
-  it('逾期：已逾期 X 小时，不足 1 小时显示 1', () => {
+  it('逾期：≥1 小时用小时，不足 1 小时用分钟', () => {
     const t1 = task({ due_at: iso(-minutes(90)) });
     expect(notificationText(t1, 'due', NOW)).toBe('《登录页 UI》已逾期 2 小时');
-    const t2 = task({ due_at: iso(-minutes(10)) }); // 0.17h → 0 → 至少 1
-    expect(notificationText(t2, 'due', NOW)).toBe('《登录页 UI》已逾期 1 小时');
+    const t2 = task({ due_at: iso(-minutes(10)) });
+    expect(notificationText(t2, 'due', NOW)).toBe('《登录页 UI》已逾期 10 分钟');
   });
 });

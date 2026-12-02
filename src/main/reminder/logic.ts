@@ -21,10 +21,13 @@ export function findDueNotifications(tasks: Task[], now: Date, leadMinutes: numb
   return result;
 }
 
-/** 「《标题》还有 X 小时到期」/「《标题》已逾期 X 小时」，X 四舍五入、不足 1 显示 1 */
+/** 「《标题》还有 X 分钟/小时到期」/「已逾期 X 分钟/小时」：不足 1 小时用分钟，至少 1 */
 export function notificationText(task: Task, kind: 'upcoming' | 'due', now: Date): string {
   const due = new Date(task.due_at!).getTime();
-  const diffHours = Math.abs(due - now.getTime()) / 3_600_000;
-  const hours = Math.max(1, Math.round(diffHours));
-  return kind === 'upcoming' ? `《${task.title}》还有 ${hours} 小时到期` : `《${task.title}》已逾期 ${hours} 小时`;
+  const diffMinutes = Math.round(Math.abs(due - now.getTime()) / 60_000);
+  const text =
+    diffMinutes < 60
+      ? `${Math.max(1, diffMinutes)} 分钟`
+      : `${Math.max(1, Math.round(diffMinutes / 60))} 小时`;
+  return kind === 'upcoming' ? `《${task.title}》还有 ${text}到期` : `《${task.title}》已逾期 ${text}`;
 }
