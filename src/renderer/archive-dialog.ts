@@ -10,7 +10,7 @@ export async function openArchiveDialog(refresh: () => Promise<void>): Promise<v
   overlay.className = 'modal-overlay';
 
   const modal = document.createElement('form');
-  modal.className = 'modal';
+  modal.className = 'modal modal-wide';
   autoHideScrollbar(modal);
   modal.addEventListener('submit', (e) => e.preventDefault());
 
