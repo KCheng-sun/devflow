@@ -178,6 +178,9 @@ button.danger { color: var(--red); border-color: var(--red); }
   width: auto;
   margin-top: 0;
 }
+.modal label.inline-label input[type='checkbox'] {
+  transform: translateY(2px); /* 勾选框字形在盒内偏上，光学下移对齐 */
+}
 
 .modal-buttons {
   display: flex;
