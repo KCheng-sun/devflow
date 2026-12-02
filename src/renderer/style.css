@@ -166,6 +166,19 @@ button.danger { color: var(--red); border-color: var(--red); }
   font-family: inherit;
 }
 
+/* 行内勾选标签：压过上面的块级规则，避免勾选框和文字上下堆叠 */
+.modal label.inline-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 0;
+}
+.modal label.inline-label input {
+  display: inline-block;
+  width: auto;
+  margin-top: 0;
+}
+
 .modal-buttons {
   display: flex;
   gap: 8px;

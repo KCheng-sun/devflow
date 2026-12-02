@@ -106,7 +106,7 @@ export async function openSettingsDialog(refresh: () => Promise<void>): Promise<
 
       const del = document.createElement('button');
       del.type = 'button';
-      del.textContent = '删';
+      del.textContent = 'X';
       del.addEventListener('click', () => {
         rows.splice(idx, 1);
         for (const r of rows) r.allowed.delete(row.key);
