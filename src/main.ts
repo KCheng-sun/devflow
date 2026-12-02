@@ -1,4 +1,4 @@
-import { app, BrowserWindow } from 'electron';
+import { app, BrowserWindow, Menu } from 'electron';
 import path from 'node:path';
 import started from 'electron-squirrel-startup';
 import { openDb } from './main/db';
@@ -38,6 +38,7 @@ if (started) {
   };
 
   app.whenReady().then(() => {
+    Menu.setApplicationMenu(null); // 隐藏默认 File/Edit/View 菜单栏
     createWindow();
     createTray(() => mainWindow);
     startTicker(db, () => mainWindow, updateTrayTooltip);
