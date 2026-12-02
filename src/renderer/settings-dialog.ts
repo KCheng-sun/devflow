@@ -54,17 +54,44 @@ export async function openSettingsDialog(refresh: () => Promise<void>): Promise<
   modal.className = 'modal modal-wide';
   autoHideScrollbar(modal);
 
+  // ── 分类 Tab：状态 / 提醒 / 汇报 ──
+  const tabbar = document.createElement('div');
+  tabbar.className = 'tabs';
+  const panes: Record<string, HTMLDivElement> = {};
+  const TABS = [
+    { key: 'status', label: '状态' },
+    { key: 'reminder', label: '提醒' },
+    { key: 'llm', label: '汇报' },
+  ];
+  for (const t of TABS) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'tab';
+    btn.textContent = t.label;
+    btn.addEventListener('click', () => {
+      for (const { key } of TABS) panes[key].hidden = key !== t.key;
+      tabbar.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b === btn));
+    });
+    if (t.key === 'status') btn.classList.add('active');
+    tabbar.appendChild(btn);
+    const pane = document.createElement('div');
+    pane.className = 'tab-pane';
+    pane.hidden = t.key !== 'status';
+    panes[t.key] = pane;
+  }
+  let currentPane = panes.status!;
+
   const heading = (text: string) => {
     const h = document.createElement('div');
     h.className = 'settings-heading';
     h.textContent = text;
-    modal.appendChild(h);
+    currentPane.appendChild(h);
   };
 
   const section = () => {
     const div = document.createElement('div');
     div.className = 'settings-section';
-    modal.appendChild(div);
+    currentPane.appendChild(div);
     return div;
   };
 
@@ -217,6 +244,7 @@ export async function openSettingsDialog(refresh: () => Promise<void>): Promise<
   });
 
   // ── 提醒 ──
+  currentPane = panes.reminder!;
   heading('提醒');
   const reminderSection = section();
   const leadLabel = document.createElement('label');
@@ -238,6 +266,7 @@ export async function openSettingsDialog(refresh: () => Promise<void>): Promise<
   reminderSection.appendChild(autoLabel);
 
   // ── 汇报 LLM（自由配置：任意 OpenAI 兼容端点）──
+  currentPane = panes.llm!;
   heading('汇报 LLM');
   const llmSection = section();
   const [llmBase, llmKey, llmModel] = await Promise.all([
@@ -275,7 +304,7 @@ export async function openSettingsDialog(refresh: () => Promise<void>): Promise<
   save.className = 'primary';
   save.textContent = '保存';
   buttons.append(cancel, save);
-  modal.appendChild(buttons);
+  modal.append(tabbar, ...TABS.map((t) => panes[t.key]!), buttons);
 
   modal.addEventListener('submit', async (ev) => {
     ev.preventDefault();

@@ -390,3 +390,20 @@ button.danger { color: var(--red); border-color: var(--red); }
 .report-info { color: var(--muted); font-size: 13px; text-align: center; padding: 16px 0; }
 .report-text { margin: 0; white-space: pre-wrap; word-break: break-word; font-family: inherit; font-size: 13px; line-height: 1.7; }
 .settings-hint { font-size: 11px; color: var(--muted); margin-top: 6px; }
+
+/* 设置弹窗分类 Tab */
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+.tab {
+  padding: 7px 14px;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.tab:hover { color: var(--text); }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+.tab-pane[hidden] { display: none; }
