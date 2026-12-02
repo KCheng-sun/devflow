@@ -1,0 +1,101 @@
+import { DatabaseSync } from 'node:sqlite';
+import type { Status, Task } from '../shared/types';
+
+export interface StatusRow {
+  id: number;
+  name: string;
+  position: number;
+  color: string | null;
+  is_done: number;
+  allowed_next: string;
+}
+
+export interface TaskRow {
+  id: number;
+  title: string;
+  description: string;
+  status_id: number;
+  start_at: string | null;
+  due_at: string | null;
+  created_at: string;
+  updated_at: string;
+  completed_at: string | null;
+  notified_upcoming: number;
+  notified_due: number;
+}
+
+export function rowToStatus(r: StatusRow): Status {
+  return {
+    id: r.id,
+    name: r.name,
+    position: r.position,
+    color: r.color,
+    is_done: r.is_done === 1,
+    allowed_next: JSON.parse(r.allowed_next) as number[],
+  };
+}
+
+export function rowToTask(r: TaskRow): Task {
+  return {
+    id: r.id,
+    title: r.title,
+    description: r.description,
+    status_id: r.status_id,
+    start_at: r.start_at,
+    due_at: r.due_at,
+    created_at: r.created_at,
+    updated_at: r.updated_at,
+    completed_at: r.completed_at,
+    notified_upcoming: r.notified_upcoming === 1,
+    notified_due: r.notified_due === 1,
+  };
+}
+
+export function openDb(path: string): DatabaseSync {
+  const db = new DatabaseSync(path);
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS statuses (
+      id           INTEGER PRIMARY KEY,
+      name         TEXT NOT NULL UNIQUE,
+      position     INTEGER NOT NULL,
+      color        TEXT,
+      is_done      INTEGER NOT NULL DEFAULT 0,
+      allowed_next TEXT NOT NULL DEFAULT '[]'
+    );
+    CREATE TABLE IF NOT EXISTS tasks (
+      id                INTEGER PRIMARY KEY,
+      title             TEXT NOT NULL,
+      description       TEXT NOT NULL DEFAULT '',
+      status_id         INTEGER NOT NULL REFERENCES statuses(id),
+      start_at          TEXT,
+      due_at            TEXT,
+      created_at        TEXT NOT NULL,
+      updated_at        TEXT NOT NULL,
+      completed_at      TEXT,
+      notified_upcoming INTEGER NOT NULL DEFAULT 0,
+      notified_due      INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE IF NOT EXISTS settings (
+      key   TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    );
+  `);
+
+  const statusCount = (db.prepare('SELECT COUNT(*) AS c FROM statuses').get() as { c: number }).c;
+  if (statusCount === 0) {
+    const insert = db.prepare(
+      'INSERT INTO statuses (id, name, position, color, is_done, allowed_next) VALUES (?, ?, ?, ?, ?, ?)',
+    );
+    insert.run(1, '待办', 1, null, 0, JSON.stringify([2]));
+    insert.run(2, '进行中', 2, null, 0, JSON.stringify([3]));
+    insert.run(3, '待验证', 3, null, 0, JSON.stringify([4]));
+    insert.run(4, '完成', 4, null, 1, JSON.stringify([2]));
+  }
+
+  const settingsCount = (db.prepare('SELECT COUNT(*) AS c FROM settings').get() as { c: number }).c;
+  if (settingsCount === 0) {
+    db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)').run('reminder_lead_minutes', '1440');
+  }
+
+  return db;
+}
