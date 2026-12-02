@@ -287,6 +287,9 @@ button.danger { color: var(--red); border-color: var(--red); }
   display: flex;
   gap: 8px;
   justify-content: flex-end;
+  border-top: 1px solid var(--border); /* 按钮区与内容之间的分隔线 */
+  margin-top: 14px;
+  padding-top: 12px;
 }
 
 .settings-heading { font-weight: 600; font-size: 13px; margin: 10px 0 6px; }
