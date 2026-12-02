@@ -98,7 +98,13 @@ export function renderBoard(
     for (const t of tasks) {
       const card = document.createElement('div');
       card.className = 'card';
-      card.draggable = true;
+      // 拖拽仅从卡片空白区域发起：落在交互子元素（进度/归档/输入）上时禁用，否则点击会被拖拽吞掉
+      card.addEventListener('mousedown', (e) => {
+        const interactive = (e.target as HTMLElement).closest(
+          'button, input, select, textarea, .progress-pct',
+        );
+        card.draggable = interactive === null;
+      });
       if (status.is_done) {
         // 完成态卡片：右上角归档入口
         const archive = document.createElement('button');
@@ -213,7 +219,10 @@ export function renderBoard(
           card.appendChild(due);
         }
       }
-      card.addEventListener('dblclick', () => onEdit(t));
+      card.addEventListener('dblclick', (e) => {
+        if ((e.target as HTMLElement).closest('button, input, select, textarea, .progress-pct')) return;
+        onEdit(t);
+      });
       cards.appendChild(card);
     }
     container.appendChild(col);
