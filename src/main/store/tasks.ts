@@ -73,3 +73,23 @@ export function markNotified(db: DatabaseSync, id: number, kind: 'upcoming' | 'd
   const col = kind === 'upcoming' ? 'notified_upcoming' : 'notified_due';
   db.prepare(`UPDATE tasks SET ${col} = 1 WHERE id = ?`).run(id);
 }
+
+export function moveTask(db: DatabaseSync, id: number, targetStatusId: number): Task {
+  const task = rowToTask(getTaskRow(db, id));
+  const targetRow = db.prepare('SELECT * FROM statuses WHERE id = ?').get(targetStatusId) as
+    | { id: number; name: string; is_done: number }
+    | undefined;
+  if (!targetRow) throw new Error(`状态不存在: ${targetStatusId}`);
+  const currentRow = db
+    .prepare('SELECT * FROM statuses WHERE id = ?')
+    .get(task.status_id) as { name: string; allowed_next: string };
+  const allowed = JSON.parse(currentRow.allowed_next) as number[];
+  if (!allowed.includes(targetStatusId)) {
+    throw new Error(`「${currentRow.name}」不允许流转到「${targetRow.name}」`);
+  }
+  const targetDone = targetRow.is_done === 1;
+  db.prepare(
+    'UPDATE tasks SET status_id = ?, completed_at = ?, updated_at = ? WHERE id = ?',
+  ).run(targetStatusId, targetDone ? now() : null, now(), id);
+  return rowToTask(getTaskRow(db, id));
+}
