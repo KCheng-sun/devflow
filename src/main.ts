@@ -14,7 +14,21 @@ if (started) {
 } else {
   // Windows toast 通知必需：无 AUMID 时系统会静默丢弃 dev 模式通知
   app.setAppUserModelId('com.devflow.app');
-  const db = openDb(path.join(app.getPath('userData'), 'devflow.db'));
+
+  // 单实例锁：二次启动不再起新实例，而是唤起已有窗口
+  const gotLock = app.requestSingleInstanceLock();
+  if (!gotLock) {
+    app.quit();
+  } else {
+    app.on('second-instance', () => {
+      if (mainWindow) {
+        if (mainWindow.isMinimized()) mainWindow.restore();
+        mainWindow.show();
+        mainWindow.focus();
+      }
+    });
+
+    const db = openDb(path.join(app.getPath('userData'), 'devflow.db'));
   registerIpc(db);
 
   const createWindow = () => {
@@ -53,4 +67,5 @@ if (started) {
   app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') app.quit();
   });
+  }
 }
