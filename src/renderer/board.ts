@@ -27,15 +27,37 @@ function dueInfo(t: Task, leadMinutes: number): { text: string; cls: string } | 
   return { text, cls: 'due-normal' };
 }
 
+let dragTask: Task | null = null; // 拖拽进行中的任务（模块级，供 dragover 判定目标列合法性）
+let dragTaskAllowed: number[] = []; // 被拖任务当前状态的 allowed_next
+
 export function renderBoard(
   container: HTMLElement,
   state: { tasks: Task[]; statuses: Status[]; leadMinutes: number },
   onEdit: (task: Task) => void,
+  onMove: (taskId: number, targetStatusId: number) => void,
 ): void {
   container.replaceChildren();
   for (const { status, tasks } of groupTasks(state.tasks, state.statuses)) {
     const col = document.createElement('div');
     col.className = 'column' + (status.is_done ? ' column-done' : '');
+
+    // 拖拽目标列：仅当列在当前任务允许流转目标里（或就是原列）时才接受放置
+    const isDropTarget = () =>
+      dragTask !== null && (dragTask.status_id === status.id || dragTaskAllowed.includes(status.id));
+    col.addEventListener('dragover', (e) => {
+      if (dragTask && isDropTarget()) {
+        e.preventDefault();
+        e.dataTransfer!.dropEffect = 'move';
+        col.classList.add('drop-ok');
+      }
+    });
+    col.addEventListener('dragleave', () => col.classList.remove('drop-ok'));
+    col.addEventListener('drop', (e) => {
+      e.preventDefault();
+      col.classList.remove('drop-ok');
+      if (dragTask && dragTask.status_id !== status.id) onMove(dragTask.id, status.id);
+      dragTask = null;
+    });
 
     const head = document.createElement('div');
     head.className = 'column-head';
@@ -53,6 +75,18 @@ export function renderBoard(
     for (const t of tasks) {
       const card = document.createElement('div');
       card.className = 'card';
+      card.draggable = true;
+      card.addEventListener('dragstart', (e) => {
+        dragTask = t;
+        dragTaskAllowed = state.statuses.find((s) => s.id === t.status_id)?.allowed_next ?? [];
+        e.dataTransfer!.setData('text/plain', String(t.id));
+        e.dataTransfer!.effectAllowed = 'move';
+        card.classList.add('dragging');
+      });
+      card.addEventListener('dragend', () => {
+        dragTask = null;
+        card.classList.remove('dragging');
+      });
       const name = document.createElement('div');
       name.className = 'card-title';
       name.textContent = t.title;

@@ -21,7 +21,19 @@ async function refresh(): Promise<void> {
     api.settingsGet('reminder_lead_minutes', '1440'),
   ]);
   state = { tasks, statuses, leadMinutes: Number(lead) || 1440 };
-  renderBoard(boardEl, state, (task) => openTaskDialog(task, state.statuses, refresh));
+  renderBoard(
+    boardEl,
+    state,
+    (task) => openTaskDialog(task, state.statuses, refresh),
+    async (taskId, targetStatusId) => {
+      try {
+        await api.tasksMove(taskId, targetStatusId);
+        await refresh();
+      } catch (e) {
+        alert(e instanceof Error ? e.message : String(e));
+      }
+    },
+  );
 }
 
 document.getElementById('new-task')!.addEventListener('click', () => {

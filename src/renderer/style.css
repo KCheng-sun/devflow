@@ -51,12 +51,17 @@ button.danger { color: var(--red); border-color: var(--red); }
 }
 
 .column {
-  flex: 0 0 240px;
+  flex: 1 1 0; /* 均分占满窗口宽度，列多时回退最小宽并横向滚动 */
+  min-width: 150px;
   background: #fff;
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 10px;
 }
+
+.column.drop-ok { border-color: var(--accent); background: #eef4ff; }
+
+.card.dragging { opacity: 0.4; }
 
 .column-head {
   font-weight: 600;
