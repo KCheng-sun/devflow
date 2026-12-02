@@ -62,7 +62,7 @@ let tray: Tray | null = null;
 
 export function createTray(getWin: () => BrowserWindow | null): Tray {
   tray = new Tray(makeIcon(16));
-  tray.setToolTip('devflow');
+  tray.setToolTip('DevFlow');
   const menu = Menu.buildFromTemplate([
     { label: '显示主窗口', click: () => showMain(getWin()) },
     { type: 'separator' },
@@ -82,7 +82,7 @@ function showMain(win: BrowserWindow | null): void {
 }
 
 export function updateTrayTooltip(overdue: number): void {
-  tray?.setToolTip(overdue > 0 ? `devflow 逾期 ${overdue}` : 'devflow');
+  tray?.setToolTip(overdue > 0 ? `DevFlow 逾期 ${overdue}` : 'DevFlow');
 }
 
 /** 关窗=隐藏；托盘退出时才真正退出 */

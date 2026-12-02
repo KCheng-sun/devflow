@@ -28,7 +28,7 @@ export function showReminderPopup(body: string, taskId: number, onOpen: (taskId:
     }
   </style></head><body onclick="location.href='devflow://open/${taskId}'">
   <div class="card" style="font-family:'Segoe UI','Microsoft YaHei',sans-serif">
-    <div style="font-size:12px;color:#6b7280;margin-bottom:4px">⏰ devflow 提醒</div>
+    <div style="font-size:12px;color:#6b7280;margin-bottom:4px">DevFlow 提醒</div>
     <div style="font-size:14px;font-weight:600">${esc(body)}</div>
   </div>
 </body></html>`;

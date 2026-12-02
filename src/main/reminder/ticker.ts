@@ -35,7 +35,7 @@ export function startTicker(
       const text = notificationText(task, n.kind, now);
       console.log(`[reminder] ${n.kind}: ${text}`);
       // 系统 toast 照发（能显示的机器上双保险），应用内弹窗保底
-      const notif = new Notification({ title: 'devflow', body: text });
+      const notif = new Notification({ title: 'DevFlow', body: text });
       notif.on('click', () => openTask(task.id));
       notif.show();
       showReminderPopup(text, task.id, openTask);

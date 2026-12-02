@@ -35,7 +35,7 @@ if (started) {
     mainWindow = new BrowserWindow({
       width: 1200,
       height: 800,
-      title: 'devflow',
+      title: 'DevFlow',
       webPreferences: {
         preload: path.join(__dirname, 'preload.cjs'),
       },
