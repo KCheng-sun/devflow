@@ -1,4 +1,4 @@
-import { ipcMain } from 'electron';
+import { app, ipcMain } from 'electron';
 import type { DatabaseSync } from 'node:sqlite';
 import { getSetting, setSetting } from './store/settings';
 import { listStatuses, saveStatuses } from './store/statuses';
@@ -20,6 +20,11 @@ export function registerIpc(db: DatabaseSync): void {
   ipcMain.handle('settings:Get', (_e, key: string, fallback: string) => getSetting(db, key, fallback));
   ipcMain.handle('settings:Set', (_e, key: string, value: string) => {
     setSetting(db, key, value);
+    return true;
+  });
+  ipcMain.handle('settings:GetAutostart', () => app.getLoginItemSettings().openAtLogin);
+  ipcMain.handle('settings:SetAutostart', (_e, enabled: boolean) => {
+    app.setLoginItemSettings({ openAtLogin: enabled });
     return true;
   });
   // Task 8 的 ticker 消费（提前注册，避免 preload 再改）

@@ -10,6 +10,8 @@ export interface DevflowApi {
   statusesSave(input: StatusInput[]): Promise<Status[]>;
   settingsGet(key: string, fallback: string): Promise<string>;
   settingsSet(key: string, value: string): Promise<boolean>;
+  settingsGetAutostart(): Promise<boolean>;
+  settingsSetAutostart(enabled: boolean): Promise<boolean>;
   markNotified(id: number, kind: 'upcoming' | 'due'): Promise<boolean>;
   onOpenTask(callback: (taskId: number) => void): void;
 }

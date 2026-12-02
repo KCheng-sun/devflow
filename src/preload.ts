@@ -10,6 +10,8 @@ contextBridge.exposeInMainWorld('devflow', {
   statusesSave: (input: unknown) => ipcRenderer.invoke('statuses:Save', input),
   settingsGet: (key: string, fallback: string) => ipcRenderer.invoke('settings:Get', key, fallback),
   settingsSet: (key: string, value: string) => ipcRenderer.invoke('settings:Set', key, value),
+  settingsGetAutostart: () => ipcRenderer.invoke('settings:GetAutostart'),
+  settingsSetAutostart: (enabled: boolean) => ipcRenderer.invoke('settings:SetAutostart', enabled),
   markNotified: (id: number, kind: 'upcoming' | 'due') => ipcRenderer.invoke('reminder:MarkNotified', id, kind),
   onOpenTask: (callback: (taskId: number) => void) => {
     ipcRenderer.on('open-task', (_e, taskId: number) => callback(taskId));

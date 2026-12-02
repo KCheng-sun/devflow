@@ -136,3 +136,17 @@ button.danger { color: var(--red); border-color: var(--red); }
   gap: 8px;
   justify-content: flex-end;
 }
+
+.settings-heading { font-weight: 600; font-size: 13px; margin: 10px 0 6px; }
+.settings-section { display: flex; flex-direction: column; gap: 6px; }
+
+.status-row { border: 1px solid var(--border); border-radius: 6px; padding: 6px; }
+.status-line { display: flex; align-items: center; gap: 6px; }
+.status-line input[type='text'] { flex: 1; }
+.status-line input[type='color'] { width: 34px; height: 26px; padding: 0; border: 1px solid var(--border); border-radius: 4px; }
+
+.status-row details { margin-top: 6px; font-size: 12px; }
+.status-row details summary { color: var(--muted); cursor: pointer; margin-bottom: 4px; }
+
+.inline-label { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; margin-right: 8px; }
+.inline-label input[type='checkbox'] { width: auto; }

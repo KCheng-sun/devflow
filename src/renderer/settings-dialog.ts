@@ -1,0 +1,224 @@
+import type { Status, StatusInput } from '../shared/types';
+import { api } from './api';
+
+interface RowState {
+  key: string;
+  id?: number;
+  name: string;
+  color: string;
+  isDone: boolean;
+  /** 允许流转到的目标（引用其他行的 key） */
+  allowed: Set<string>;
+}
+
+function toRows(statuses: Status[]): RowState[] {
+  const keyOf = new Map(statuses.map((s) => [s.id, `k${s.id}`]));
+  return statuses.map((s) => ({
+    key: keyOf.get(s.id)!,
+    id: s.id,
+    name: s.name,
+    color: s.color ?? '#9ca3af',
+    isDone: s.is_done,
+    allowed: new Set(s.allowed_next.map((id) => keyOf.get(id)).filter((k): k is string => k !== undefined)),
+  }));
+}
+
+function toInput(rows: RowState[]): StatusInput[] {
+  return rows.map((r) => ({
+    key: r.key,
+    ...(r.id !== undefined ? { id: r.id } : {}),
+    name: r.name,
+    color: r.color,
+    is_done: r.isDone,
+    allowed_next: [...r.allowed],
+  }));
+}
+
+export async function openSettingsDialog(refresh: () => Promise<void>): Promise<void> {
+  const [statuses, lead, autostart] = await Promise.all([
+    api.statusesList(),
+    api.settingsGet('reminder_lead_minutes', '1440'),
+    api.settingsGetAutostart(),
+  ]);
+
+  const rows = toRows(statuses);
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  const modal = document.createElement('form');
+  modal.className = 'modal';
+
+  const heading = (text: string) => {
+    const h = document.createElement('div');
+    h.className = 'settings-heading';
+    h.textContent = text;
+    modal.appendChild(h);
+  };
+
+  const section = () => {
+    const div = document.createElement('div');
+    div.className = 'settings-section';
+    modal.appendChild(div);
+    return div;
+  };
+
+  // ── 状态流程 ──
+  heading('状态流程（自上而下为看板列顺序）');
+  const flowSection = section();
+  const addRow = document.createElement('button');
+  addRow.type = 'button';
+  addRow.textContent = '＋ 新增状态';
+  flowSection.appendChild(addRow);
+
+  const renderRows = () => {
+    flowSection.querySelectorAll('.status-row').forEach((el) => el.remove());
+    rows.forEach((row, idx) => {
+      const el = document.createElement('div');
+      el.className = 'status-row';
+
+      const line = document.createElement('div');
+      line.className = 'status-line';
+
+      const up = document.createElement('button');
+      up.type = 'button';
+      up.textContent = '↑';
+      up.disabled = idx === 0;
+      up.addEventListener('click', () => {
+        [rows[idx - 1], rows[idx]] = [rows[idx], rows[idx - 1]];
+        renderRows();
+      });
+
+      const down = document.createElement('button');
+      down.type = 'button';
+      down.textContent = '↓';
+      down.disabled = idx === rows.length - 1;
+      down.addEventListener('click', () => {
+        [rows[idx + 1], rows[idx]] = [rows[idx], rows[idx + 1]];
+        renderRows();
+      });
+
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.textContent = '删';
+      del.addEventListener('click', () => {
+        rows.splice(idx, 1);
+        for (const r of rows) r.allowed.delete(row.key);
+        renderRows();
+      });
+
+      const name = document.createElement('input');
+      name.type = 'text';
+      name.value = row.name;
+      name.addEventListener('input', () => (row.name = name.value));
+
+      const color = document.createElement('input');
+      color.type = 'color';
+      color.value = row.color;
+      color.addEventListener('input', () => (row.color = color.value));
+
+      const done = document.createElement('label');
+      done.className = 'inline-label';
+      const doneCb = document.createElement('input');
+      doneCb.type = 'checkbox';
+      doneCb.checked = row.isDone;
+      doneCb.addEventListener('change', () => (row.isDone = doneCb.checked));
+      done.appendChild(doneCb);
+      done.appendChild(document.createTextNode('完成态'));
+
+      line.append(up, down, name, color, done, del);
+      el.appendChild(line);
+
+      // 允许流转目标（勾选其他状态）
+      const flow = document.createElement('details');
+      const summary = document.createElement('summary');
+      summary.textContent = `允许流转到（${row.allowed.size}）`;
+      flow.appendChild(summary);
+      for (const other of rows) {
+        if (other.key === row.key) continue;
+        const lab = document.createElement('label');
+        lab.className = 'inline-label';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = row.allowed.has(other.key);
+        cb.addEventListener('change', () => {
+          if (cb.checked) row.allowed.add(other.key);
+          else row.allowed.delete(other.key);
+          summary.textContent = `允许流转到（${row.allowed.size}）`;
+        });
+        lab.appendChild(cb);
+        lab.appendChild(document.createTextNode(other.name || '（未命名）'));
+        flow.appendChild(lab);
+      }
+      el.appendChild(flow);
+      flowSection.appendChild(el);
+    });
+    addRow.remove();
+    flowSection.appendChild(addRow);
+  };
+  renderRows();
+
+  addRow.addEventListener('click', () => {
+    rows.push({
+      key: crypto.randomUUID(),
+      name: '',
+      color: '#9ca3af',
+      isDone: false,
+      allowed: new Set(),
+    });
+    renderRows();
+    flowSection.lastElementChild?.scrollIntoView({ behavior: 'smooth' });
+  });
+
+  // ── 提醒 ──
+  heading('提醒');
+  const reminderSection = section();
+  const leadLabel = document.createElement('label');
+  leadLabel.textContent = '临期提醒提前量（分钟）';
+  const leadInput = document.createElement('input');
+  leadInput.type = 'number';
+  leadInput.min = '1';
+  leadInput.value = String(Number(lead) || 1440);
+  leadLabel.appendChild(leadInput);
+  reminderSection.appendChild(leadLabel);
+
+  const autoLabel = document.createElement('label');
+  autoLabel.className = 'inline-label';
+  const autoCb = document.createElement('input');
+  autoCb.type = 'checkbox';
+  autoCb.checked = autostart;
+  autoLabel.appendChild(autoCb);
+  autoLabel.appendChild(document.createTextNode('开机自动启动'));
+  reminderSection.appendChild(autoLabel);
+
+  // ── 按钮 ──
+  const buttons = document.createElement('div');
+  buttons.className = 'modal-buttons';
+  const cancel = document.createElement('button');
+  cancel.type = 'button';
+  cancel.textContent = '取消';
+  cancel.addEventListener('click', () => overlay.remove());
+  const save = document.createElement('button');
+  save.type = 'submit';
+  save.className = 'primary';
+  save.textContent = '保存';
+  buttons.append(cancel, save);
+  modal.appendChild(buttons);
+
+  modal.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    try {
+      await api.statusesSave(toInput(rows));
+      await api.settingsSet('reminder_lead_minutes', String(Math.max(1, Number(leadInput.value) || 1440)));
+      await api.settingsSetAutostart(autoCb.checked);
+      overlay.remove();
+      await refresh();
+    } catch (e) {
+      alert(e instanceof Error ? e.message : String(e));
+    }
+  });
+
+  overlay.appendChild(modal);
+  overlay.addEventListener('mousedown', (ev) => {
+    if (ev.target === overlay) overlay.remove();
+  });
+  document.body.appendChild(overlay);
+}

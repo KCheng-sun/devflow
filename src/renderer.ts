@@ -2,6 +2,7 @@ import './renderer/style.css';
 import { api } from './renderer/api';
 import { renderBoard } from './renderer/board';
 import { openTaskDialog } from './renderer/dialog';
+import { openSettingsDialog } from './renderer/settings-dialog';
 import type { Status, Task } from './shared/types';
 
 interface BoardState {
@@ -25,6 +26,10 @@ async function refresh(): Promise<void> {
 
 document.getElementById('new-task')!.addEventListener('click', () => {
   openTaskDialog(null, state.statuses, refresh);
+});
+
+document.getElementById('open-settings')!.addEventListener('click', () => {
+  void openSettingsDialog(refresh);
 });
 
 // Task 8：点系统通知聚焦并打开任务
