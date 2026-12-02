@@ -14,6 +14,13 @@
 ::-webkit-scrollbar-thumb { background: #c4c4c4; border-radius: 4px; }
 ::-webkit-scrollbar-thumb:hover { background: #a8a8a8; }
 ::-webkit-scrollbar-track { background: transparent; }
+/* 轨道上下各留 10px，滑块不越过容器圆角 */
+::-webkit-scrollbar-button:vertical:start:decrement,
+::-webkit-scrollbar-button:vertical:end:increment {
+  display: block;
+  height: 10px;
+  background: transparent;
+}
 
 body {
   margin: 0;
