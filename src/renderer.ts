@@ -33,6 +33,14 @@ async function refresh(): Promise<void> {
         alert(e instanceof Error ? e.message : String(e));
       }
     },
+    async (statusId, orderedIds) => {
+      try {
+        await api.tasksReorder(statusId, orderedIds);
+        await refresh();
+      } catch (e) {
+        alert(e instanceof Error ? e.message : String(e));
+      }
+    },
   );
 }
 

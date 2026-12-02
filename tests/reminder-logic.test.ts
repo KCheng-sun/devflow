@@ -11,6 +11,7 @@ const task = (over: Partial<Task> = {}): Task => ({
   title: '登录页 UI',
   description: '',
   status_id: 1,
+  position: 1,
   start_at: null,
   due_at: iso(minutes(60)),
   created_at: NOW.toISOString(),

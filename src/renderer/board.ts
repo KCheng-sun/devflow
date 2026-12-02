@@ -1,18 +1,11 @@
 import type { Status, Task } from '../shared/types';
 
-/** 列按 position 升序；列内 due_at 升序，无到期排最后（按 created_at 升序） */
+/** 列按 position 升序；列内按任务 position 升序（手动/进入顺序） */
 export function groupTasks(tasks: Task[], statuses: Status[]): { status: Status; tasks: Task[] }[] {
   const sorted = [...statuses].sort((a, b) => a.position - b.position);
   return sorted.map((status) => ({
     status,
-    tasks: tasks
-      .filter((t) => t.status_id === status.id)
-      .sort((a, b) => {
-        if (a.due_at && b.due_at) return a.due_at < b.due_at ? -1 : a.due_at > b.due_at ? 1 : 0;
-        if (a.due_at) return -1;
-        if (b.due_at) return 1;
-        return a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : 0;
-      }),
+    tasks: tasks.filter((t) => t.status_id === status.id).sort((a, b) => a.position - b.position),
   }));
 }
 
@@ -35,13 +28,14 @@ export function renderBoard(
   state: { tasks: Task[]; statuses: Status[]; leadMinutes: number },
   onEdit: (task: Task) => void,
   onMove: (taskId: number, targetStatusId: number) => void,
+  onReorder: (statusId: number, orderedIds: number[]) => void,
 ): void {
   container.replaceChildren();
   for (const { status, tasks } of groupTasks(state.tasks, state.statuses)) {
     const col = document.createElement('div');
     col.className = 'column' + (status.is_done ? ' column-done' : '');
 
-    // 拖拽目标列：仅当列在当前任务允许流转目标里（或就是原列）时才接受放置
+    // 拖拽目标列：合法流转目标或原列（原列内 = 手工重排）
     const isDropTarget = () =>
       dragTask !== null && (dragTask.status_id === status.id || dragTaskAllowed.includes(status.id));
     col.addEventListener('dragover', (e) => {
@@ -55,7 +49,14 @@ export function renderBoard(
     col.addEventListener('drop', (e) => {
       e.preventDefault();
       col.classList.remove('drop-ok');
-      if (dragTask && dragTask.status_id !== status.id) onMove(dragTask.id, status.id);
+      if (!dragTask) return;
+      if (dragTask.status_id === status.id) {
+        // 同列松手（未落在具体卡片上）→ 挪到列尾；已在列尾则不动
+        const ids = tasks.filter((t) => t.id !== dragTask!.id).map((t) => t.id);
+        if (tasks[tasks.length - 1]?.id !== dragTask.id) onReorder(status.id, [...ids, dragTask.id]);
+      } else {
+        onMove(dragTask.id, status.id);
+      }
       dragTask = null;
     });
 
@@ -90,7 +91,33 @@ export function renderBoard(
       card.addEventListener('dragend', () => {
         dragTask = null;
         card.classList.remove('dragging');
+        card.classList.remove('insert-above', 'insert-below');
       });
+
+      // 同列卡片上方/下方插入指示
+      card.addEventListener('dragover', (e) => {
+        if (!dragTask || dragTask.status_id !== status.id || dragTask.id === t.id) return;
+        e.preventDefault(); // 允许落在卡片上（精确插入点）
+        const rect = card.getBoundingClientRect();
+        const before = e.clientY < rect.top + rect.height / 2;
+        card.classList.toggle('insert-above', before);
+        card.classList.toggle('insert-below', !before);
+      });
+      card.addEventListener('dragleave', () => card.classList.remove('insert-above', 'insert-below'));
+      card.addEventListener('drop', (e) => {
+        e.preventDefault();
+        const before = card.classList.contains('insert-above');
+        card.classList.remove('insert-above', 'insert-below');
+        if (!dragTask) return;
+        if (dragTask.status_id !== status.id) return; // 跨列落卡片上：冒泡给列级 onMove
+        if (dragTask.id === t.id) return;
+        e.stopPropagation(); // 同列精确插入已处理，别再触发列级逻辑
+        const ids = tasks.filter((x) => x.id !== dragTask!.id).map((x) => x.id);
+        const idx = ids.indexOf(t.id) + (before ? 0 : 1);
+        onReorder(status.id, [...ids.slice(0, idx), dragTask.id, ...ids.slice(idx)]);
+        dragTask = null;
+      });
+
       const name = document.createElement('div');
       name.className = 'card-title';
       name.textContent = t.title;

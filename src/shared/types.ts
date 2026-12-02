@@ -21,6 +21,7 @@ export interface Task {
   title: string;
   description: string;
   status_id: number;
+  position: number; // 同状态内的序号（1 起，新进入排在末尾）
   start_at: string | null;
   due_at: string | null;
   created_at: string;

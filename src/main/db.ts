@@ -15,6 +15,7 @@ export interface TaskRow {
   title: string;
   description: string;
   status_id: number;
+  position: number;
   start_at: string | null;
   due_at: string | null;
   created_at: string;
@@ -41,6 +42,7 @@ export function rowToTask(r: TaskRow): Task {
     title: r.title,
     description: r.description,
     status_id: r.status_id,
+    position: r.position,
     start_at: r.start_at,
     due_at: r.due_at,
     created_at: r.created_at,
@@ -67,6 +69,7 @@ export function openDb(path: string): DatabaseSync {
       title             TEXT NOT NULL,
       description       TEXT NOT NULL DEFAULT '',
       status_id         INTEGER NOT NULL REFERENCES statuses(id),
+      position          INTEGER NOT NULL DEFAULT 0,
       start_at          TEXT,
       due_at            TEXT,
       created_at        TEXT NOT NULL,
@@ -80,6 +83,24 @@ export function openDb(path: string): DatabaseSync {
       value TEXT NOT NULL
     );
   `);
+
+  // 旧库迁移：无 position 列时补上，并按既有视觉顺序（到期升序、无到期排后）回填
+  const cols = db.prepare('PRAGMA table_info(tasks)').all() as { name: string }[];
+  if (!cols.some((c) => c.name === 'position')) {
+    db.exec('ALTER TABLE tasks ADD COLUMN position INTEGER NOT NULL DEFAULT 0');
+    const rows = db
+      .prepare(
+        'SELECT id, status_id FROM tasks ORDER BY status_id, due_at IS NULL, due_at, created_at',
+      )
+      .all() as { id: number; status_id: number }[];
+    const next = new Map<number, number>();
+    const upd = db.prepare('UPDATE tasks SET position = ? WHERE id = ?');
+    for (const r of rows) {
+      const p = (next.get(r.status_id) ?? 0) + 1;
+      next.set(r.status_id, p);
+      upd.run(p, r.id);
+    }
+  }
 
   const statusCount = (db.prepare('SELECT COUNT(*) AS c FROM statuses').get() as { c: number }).c;
   if (statusCount === 0) {

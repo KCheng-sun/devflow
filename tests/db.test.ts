@@ -44,6 +44,27 @@ describe('openDb', () => {
     expect(row.value).toBe('1440');
   });
 
+  it('旧库迁移：自动补 position 列并按既有视觉顺序回填（到期升序、无到期排后）', () => {
+    // 手工建一个无 position 列的旧库
+    const oldPath = join(mkdtempSync(join(tmpdir(), 'devflow-mig-')), 'old.db');
+    const raw = new DatabaseSync(oldPath);
+    raw.exec(
+      `CREATE TABLE statuses (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE, position INTEGER NOT NULL, color TEXT, is_done INTEGER NOT NULL DEFAULT 0, allowed_next TEXT NOT NULL DEFAULT '[]');
+       CREATE TABLE tasks (id INTEGER PRIMARY KEY, title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', status_id INTEGER NOT NULL REFERENCES statuses(id), start_at TEXT, due_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, completed_at TEXT, notified_upcoming INTEGER NOT NULL DEFAULT 0, notified_due INTEGER NOT NULL DEFAULT 0);
+       CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);`,
+    );
+    raw.prepare('INSERT INTO statuses (id,name,position,is_done,allowed_next) VALUES (?,?,?,?,?)').run(1, '待办', 1, 0, '[]');
+    const ins = raw.prepare('INSERT INTO tasks (title,status_id,due_at,created_at,updated_at) VALUES (?,?,?,?,?)');
+    ins.run('晚到期', 1, '2026-12-05T00:00:00', '2026-12-01T00:00:00', '2026-12-01T00:00:00');
+    ins.run('早到期', 1, '2026-12-03T00:00:00', '2026-12-02T00:00:00', '2026-12-02T00:00:00');
+    ins.run('无到期', 1, null, '2026-12-04T00:00:00', '2026-12-04T00:00:00');
+    raw.close();
+
+    const db = openDb(oldPath);
+    const order = db.prepare('SELECT title FROM tasks ORDER BY position').all() as { title: string }[];
+    expect(order.map((r) => r.title)).toEqual(['早到期', '晚到期', '无到期']);
+  });
+
   it('openDb 幂等：二次打开不报错不重 seed', () => {
     const db1 = fresh();
     dbs.splice(dbs.indexOf(db1), 1); // 测试内手动关闭，避免 afterAll 重复 close

@@ -2,7 +2,7 @@ import { app, ipcMain } from 'electron';
 import type { DatabaseSync } from 'node:sqlite';
 import { getSetting, setSetting } from './store/settings';
 import { listStatuses, saveStatuses } from './store/statuses';
-import { createTask, deleteTask, listTasks, markNotified, moveTask, updateTask } from './store/tasks';
+import { createTask, deleteTask, listTasks, markNotified, moveTask, reorderTasks, updateTask } from './store/tasks';
 import type { StatusInput, TaskCreate, TaskPatch } from '../shared/types';
 
 /** 薄胶水：handle 直接调 store，store 抛的 Error 经 invoke 变成 renderer 侧 rejection */
@@ -15,6 +15,10 @@ export function registerIpc(db: DatabaseSync): void {
     return true;
   });
   ipcMain.handle('tasks:Move', (_e, id: number, targetStatusId: number) => moveTask(db, id, targetStatusId));
+  ipcMain.handle('tasks:Reorder', (_e, statusId: number, orderedIds: number[]) => {
+    reorderTasks(db, statusId, orderedIds);
+    return true;
+  });
   ipcMain.handle('statuses:List', () => listStatuses(db));
   ipcMain.handle('statuses:Save', (_e, input: StatusInput[]) => saveStatuses(db, input));
   ipcMain.handle('settings:Get', (_e, key: string, fallback: string) => getSetting(db, key, fallback));

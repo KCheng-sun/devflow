@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { afterAll, describe, expect, it } from 'vitest';
 import { openDb } from '../src/main/db';
-import { createTask, deleteTask, listTasks, markNotified, updateTask } from '../src/main/store/tasks';
+import { createTask, deleteTask, listTasks, markNotified, moveTask, reorderTasks, updateTask } from '../src/main/store/tasks';
 
 const dbs: DatabaseSync[] = [];
 const fresh = () => {
@@ -81,6 +81,38 @@ describe('task crud', () => {
     const reset = updateTask(db, t.id, { due_at: '2026-12-10T00:00:00' });
     expect(reset.notified_upcoming).toBe(false);
     expect(reset.notified_due).toBe(false);
+  });
+
+  it('新建任务排在列内末尾；移动进新状态也排末尾；reorder 重排', () => {
+    const db = fresh();
+    const a = createTask(db, { title: 'a', status_id: 1 });
+    const b = createTask(db, { title: 'b', status_id: 1 });
+    expect(a.position).toBe(1);
+    expect(b.position).toBe(2);
+
+    const moved = moveTask(db, a.id, 2); // 待办 → 进行中：列末尾
+    expect(moved.status_id).toBe(2);
+    expect(moved.position).toBe(1); // 进行中原本为空
+
+    const c = createTask(db, { title: 'c', status_id: 2 });
+    expect(c.position).toBe(2); // a=1, c=2
+
+    // 手工重排：c 在前 a 在后
+    reorderTasks(db, 2, [c.id, a.id]);
+    expect(listTasks(db).filter((t) => t.status_id === 2).map((t) => t.id)).toEqual([c.id, a.id]);
+
+    // 从完成态回退到进行中 → 排在末尾
+    const d = createTask(db, { title: 'd', status_id: 3 }); // 待验证
+    moveTask(db, d.id, 4); // 待验证 → 完成
+    const back = moveTask(db, d.id, 2); // 完成 → 进行中（回退）
+    expect(back.position).toBe(3); // c=1, a=2, d=3
+  });
+
+  it('reorder 拒绝不属于该状态的任务', () => {
+    const db = fresh();
+    const a = createTask(db, { title: 'a', status_id: 1 });
+    const b = createTask(db, { title: 'b', status_id: 2 });
+    expect(() => reorderTasks(db, 1, [a.id, b.id])).toThrow(/状态/);
   });
 
   it('markNotified 置位对应列', () => {

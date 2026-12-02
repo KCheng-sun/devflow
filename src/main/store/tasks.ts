@@ -21,8 +21,15 @@ function statusExists(db: DatabaseSync, statusId: number): boolean {
 }
 
 export function listTasks(db: DatabaseSync): Task[] {
-  const rows = db.prepare('SELECT * FROM tasks ORDER BY id').all() as unknown as TaskRow[];
+  const rows = db
+    .prepare('SELECT * FROM tasks ORDER BY status_id, position, id')
+    .all() as unknown as TaskRow[];
   return rows.map(rowToTask);
+}
+
+/** 列内末尾序号 */
+function nextPosition(db: DatabaseSync, statusId: number): number {
+  return ((db.prepare('SELECT MAX(position) AS m FROM tasks WHERE status_id = ?').get(statusId) as { m: number | null }).m ?? 0) + 1;
 }
 
 export function createTask(db: DatabaseSync, input: TaskCreate): Task {
@@ -32,10 +39,10 @@ export function createTask(db: DatabaseSync, input: TaskCreate): Task {
   const ts = now();
   const r = db
     .prepare(
-      `INSERT INTO tasks (title, description, status_id, start_at, due_at, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO tasks (title, description, status_id, position, start_at, due_at, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     )
-    .run(title, input.description ?? '', input.status_id, input.start_at ?? null, input.due_at ?? null, ts, ts);
+    .run(title, input.description ?? '', input.status_id, nextPosition(db, input.status_id), input.start_at ?? null, input.due_at ?? null, ts, ts);
   return rowToTask(getTaskRow(db, Number(r.lastInsertRowid)));
 }
 
@@ -89,7 +96,25 @@ export function moveTask(db: DatabaseSync, id: number, targetStatusId: number): 
   }
   const targetDone = targetRow.is_done === 1;
   db.prepare(
-    'UPDATE tasks SET status_id = ?, completed_at = ?, updated_at = ? WHERE id = ?',
-  ).run(targetStatusId, targetDone ? now() : null, now(), id);
+    'UPDATE tasks SET status_id = ?, position = ?, completed_at = ?, updated_at = ? WHERE id = ?',
+  ).run(targetStatusId, nextPosition(db, targetStatusId), targetDone ? now() : null, now(), id);
   return rowToTask(getTaskRow(db, id));
+}
+
+/** 手工重排：orderedIds 为该状态内完整的新顺序 */
+export function reorderTasks(db: DatabaseSync, statusId: number, orderedIds: number[]): void {
+  const rows = db.prepare('SELECT id FROM tasks WHERE status_id = ?').all(statusId) as { id: number }[];
+  const inStatus = new Set(rows.map((r) => r.id));
+  for (const id of orderedIds) {
+    if (!inStatus.has(id)) throw new Error(`任务 ${id} 不属于该状态，无法重排`);
+  }
+  const upd = db.prepare('UPDATE tasks SET position = ? WHERE id = ?');
+  db.exec('BEGIN');
+  try {
+    orderedIds.forEach((id, idx) => upd.run(idx + 1, id));
+    db.exec('COMMIT');
+  } catch (e) {
+    db.exec('ROLLBACK');
+    throw e;
+  }
 }

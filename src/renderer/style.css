@@ -91,6 +91,10 @@ button.danger { color: var(--red); border-color: var(--red); }
 
 .card.dragging { opacity: 0.4; }
 
+/* 同列拖动时的插入位置指示（box-shadow 不占布局空间） */
+.card.insert-above { box-shadow: 0 -2px 0 var(--accent); }
+.card.insert-below { box-shadow: 0 2px 0 var(--accent); }
+
 .column-head {
   font-weight: 600;
   font-size: 13px;
