@@ -189,15 +189,19 @@ button.danger { color: var(--red); border-color: var(--red); }
 
 .modal h3 { margin: 0 0 12px; font-size: 15px; }
 
-/* 卡片进度条（仅启用进度的状态显示） */
-.progress-row { display: flex; align-items: center; gap: 6px; margin-top: 6px; cursor: pointer; }
+/* 卡片进度条（仅启用进度的状态显示）：拖动轨道调进度 */
+.progress-row { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
 .progress-track {
+  position: relative;
   flex: 1 1 0;
   height: 4px;
   border-radius: 99px;
   background: #e5e7eb;
   overflow: hidden;
+  cursor: ew-resize;
+  touch-action: none; /* 拖动不触发滚动 */
 }
+.progress-track::before { content: ''; position: absolute; inset: -6px 0; } /* 扩大可抓取热区 */
 .progress-fill {
   height: 100%;
   border-radius: 99px;
@@ -210,18 +214,7 @@ button.danger { color: var(--red); border-color: var(--red); }
   text-align: right;
   font-size: 11px;
   color: var(--muted);
-  cursor: pointer;
   user-select: none;
-}
-.progress-pct:hover { color: var(--accent); }
-.progress-input {
-  width: 44px;
-  font-size: 11px;
-  padding: 1px 4px;
-  border: 1px solid var(--accent);
-  border-radius: 4px;
-  text-align: right;
-  font-family: inherit;
 }
 
 .card-due { font-size: 12px; margin-top: 4px; }

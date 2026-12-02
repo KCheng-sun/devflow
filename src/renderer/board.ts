@@ -124,7 +124,6 @@ export function renderBoard(
         card.classList.remove('dragging');
         card.classList.remove('insert-above', 'insert-below');
       });
-      head.appendChild(handle);
 
       if (status.is_done) {
         const archive = document.createElement('button');
@@ -135,6 +134,7 @@ export function renderBoard(
         archive.addEventListener('click', () => onArchive([t.id]));
         head.appendChild(archive);
       }
+      head.appendChild(handle); // 手柄最靠右，归档在其左
       card.appendChild(head);
 
       // 同列卡片上方/下方插入指示
@@ -162,9 +162,10 @@ export function renderBoard(
       });
 
       if (status.progress_enabled) {
-        // 进度条 + 可点击编辑的百分比
+        // 进度：按住进度条左右拖动调整，实时预览，松手提交
         const prog = document.createElement('div');
         prog.className = 'progress-row';
+        prog.title = '按住进度条拖动调整';
         const track = document.createElement('div');
         track.className = 'progress-track';
         const fill = document.createElement('div');
@@ -174,36 +175,32 @@ export function renderBoard(
         const pct = document.createElement('span');
         pct.className = 'progress-pct';
         pct.textContent = `${t.progress}%`;
-        prog.title = '点击修改进度';
-        // 整行（条+数字）点击即改，比只点小字容易命中
-        prog.addEventListener('click', () => {
-          const existing = prog.querySelector('input');
-          if (existing) {
-            existing.focus(); // 编辑中点行内其他位置：只聚焦，不重开
-            return;
-          }
-          const input = document.createElement('input');
-          input.type = 'number';
-          input.min = '0';
-          input.max = '100';
-          input.value = String(t.progress);
-          input.className = 'progress-input';
-          pct.replaceWith(input);
-          input.focus();
-          input.select();
-          input.addEventListener('blur', () => {
-            input.replaceWith(pct);
-            const n = Number(input.value);
-            if (Number.isFinite(n) && n !== t.progress) onSetProgress(t.id, n);
-          });
-          input.addEventListener('keydown', (ev) => {
-            if (ev.key === 'Enter') input.blur();
-            if (ev.key === 'Escape') {
-              input.value = String(t.progress); // 取消：回写原值，blur 提交时自然判等
-              input.blur();
-            }
-          });
+
+        const valueFrom = (clientX: number) => {
+          const rect = track.getBoundingClientRect();
+          const ratio = rect.width === 0 ? 0 : (clientX - rect.left) / rect.width;
+          return Math.max(0, Math.min(100, Math.round(ratio * 100)));
+        };
+        let current = t.progress;
+        track.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          track.setPointerCapture(e.pointerId);
+          current = valueFrom(e.clientX);
+          fill.style.width = `${current}%`;
+          pct.textContent = `${current}%`;
         });
+        track.addEventListener('pointermove', (e) => {
+          if (!track.hasPointerCapture(e.pointerId)) return;
+          current = valueFrom(e.clientX);
+          fill.style.width = `${current}%`;
+          pct.textContent = `${current}%`;
+        });
+        track.addEventListener('pointerup', (e) => {
+          if (!track.hasPointerCapture(e.pointerId)) return;
+          track.releasePointerCapture(e.pointerId);
+          if (current !== t.progress) onSetProgress(t.id, current);
+        });
+
         prog.append(track, pct);
         card.appendChild(prog);
       }
