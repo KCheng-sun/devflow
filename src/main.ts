@@ -12,6 +12,8 @@ let mainWindow: BrowserWindow | null = null;
 if (started) {
   app.quit();
 } else {
+  // Windows toast 通知必需：无 AUMID 时系统会静默丢弃 dev 模式通知
+  app.setAppUserModelId('com.devflow.app');
   const db = openDb(path.join(app.getPath('userData'), 'devflow.db'));
   registerIpc(db);
 
