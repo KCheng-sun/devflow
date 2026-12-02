@@ -245,7 +245,10 @@ button.danger { color: var(--red); border-color: var(--red); }
 @keyframes modal-in { from { opacity: 0; transform: scale(0.96) translateY(8px); } }
 @keyframes modal-out { to { opacity: 0; transform: scale(0.97); } }
 
-.modal.modal-wide { width: 640px; }
+.modal.modal-wide {
+  width: 640px;
+  min-height: 480px; /* 设置弹窗：切 Tab 不跳高度 */
+}
 
 .modal label {
   display: block;
