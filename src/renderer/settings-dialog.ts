@@ -45,7 +45,7 @@ export async function openSettingsDialog(refresh: () => Promise<void>): Promise<
   const overlay = document.createElement('div');
   overlay.className = 'modal-overlay';
   const modal = document.createElement('form');
-  modal.className = 'modal';
+  modal.className = 'modal modal-wide';
 
   const heading = (text: string) => {
     const h = document.createElement('div');
