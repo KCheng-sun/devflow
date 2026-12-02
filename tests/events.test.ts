@@ -74,13 +74,14 @@ describe('task events', () => {
 });
 
 describe('buildReportPrompt', () => {
-  it('buildSystemPrompt：无模板用默认；有模板注入并要求按风格生成', () => {
+  it('buildSystemPrompt：无模板用默认；有模板则完全按模板结构、丢弃默认四段式', () => {
     const base = buildSystemPrompt(undefined);
-    expect(base).not.toContain('模板');
-    const withTpl = buildSystemPrompt('【本周完成】\n1. xxx');
-    expect(withTpl).toContain('汇报模板示例');
-    expect(withTpl).toContain('【本周完成】');
-    expect(withTpl).toContain('严格参考其结构、语气与格式风格');
+    expect(base).toContain('本期完成');
+    const withTpl = buildSystemPrompt('本周工作\n1. xxx\n\n下周\n1. xxx');
+    expect(withTpl).toContain('【汇报模板】');
+    expect(withTpl).toContain('本周工作');
+    expect(withTpl).toContain('必须与下方模板完全一致');
+    expect(withTpl).not.toContain('本期完成'); // 默认小节要求不出现，避免模型在两套结构间折中
   });
 
   it('包含周期、任务当前状态、期内新建与完成、事件时间线', () => {

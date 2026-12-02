@@ -393,6 +393,24 @@ button.danger { color: var(--red); border-color: var(--red); }
 .report-custom input { display: block; width: 100%; margin-top: 4px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; font-family: inherit; }
 .report-result { margin-top: 14px; max-height: 46vh; overflow-y: auto; border: 1px solid var(--border); border-radius: 6px; padding: 12px; }
 .report-info { color: var(--muted); font-size: 13px; text-align: center; padding: 16px 0; }
+.report-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 24px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.spinner {
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin .8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
 .report-text { margin: 0; white-space: pre-wrap; word-break: break-word; font-family: inherit; font-size: 13px; line-height: 1.7; }
 .settings-hint { font-size: 11px; color: var(--muted); margin-top: 6px; }
 

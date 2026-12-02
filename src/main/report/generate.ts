@@ -77,6 +77,8 @@ export async function generateReport(
   const { from, to } = periodRange(kind, custom);
   const data = collectReportData(db, from, to);
   const prompt = buildReportPrompt(data, kind);
-  const text = await chatCompletion({ ...llm, system: buildSystemPrompt(llm.template), user: prompt });
-  return { text, prompt };
+  const tpl = llm.template?.trim();
+  const user = tpl ? `${prompt}\n\n（提醒：输出必须严格套用系统提示中模板的结构与格式）` : prompt;
+  const text = await chatCompletion({ ...llm, system: buildSystemPrompt(llm.template), user });
+  return { text, prompt: user };
 }

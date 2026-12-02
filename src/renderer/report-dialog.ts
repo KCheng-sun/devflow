@@ -74,6 +74,18 @@ export function openReportDialog(): void {
     result.appendChild(d);
   };
 
+  const loading = () => {
+    result.replaceChildren();
+    const wrap = document.createElement('div');
+    wrap.className = 'report-loading';
+    const spin = document.createElement('span');
+    spin.className = 'spinner';
+    const d = document.createElement('div');
+    d.textContent = '正在调用 LLM 生成汇报…请勿关闭窗口';
+    wrap.append(spin, d);
+    result.appendChild(wrap);
+  };
+
   const buttons = document.createElement('div');
   buttons.className = 'modal-buttons';
 
@@ -107,7 +119,7 @@ export function openReportDialog(): void {
     }
     generate.disabled = true;
     generate.textContent = '生成中…';
-    info('正在调用 LLM 生成汇报…');
+    loading();
     try {
       const { text } = await api.reportGenerate(kind, custom);
       result.dataset.text = text;
