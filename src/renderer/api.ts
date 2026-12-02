@@ -1,0 +1,23 @@
+import type { Status, StatusInput, Task, TaskCreate, TaskPatch } from '../shared/types';
+
+export interface DevflowApi {
+  tasksList(): Promise<Task[]>;
+  tasksCreate(input: TaskCreate): Promise<Task>;
+  tasksUpdate(id: number, patch: TaskPatch): Promise<Task>;
+  tasksDelete(id: number): Promise<boolean>;
+  tasksMove(id: number, targetStatusId: number): Promise<Task>;
+  statusesList(): Promise<Status[]>;
+  statusesSave(input: StatusInput[]): Promise<Status[]>;
+  settingsGet(key: string, fallback: string): Promise<string>;
+  settingsSet(key: string, value: string): Promise<boolean>;
+  markNotified(id: number, kind: 'upcoming' | 'due'): Promise<boolean>;
+  onOpenTask(callback: (taskId: number) => void): void;
+}
+
+declare global {
+  interface Window {
+    devflow: DevflowApi;
+  }
+}
+
+export const api = window.devflow;

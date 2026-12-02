@@ -1,3 +1,17 @@
-// oxlint-disable eslint-plugin-unicorn/no-empty-file
-// See the Electron documentation for details on how to use preload scripts:
-// https://www.electronjs.org/docs/latest/tutorial/process-model#preload-scripts
+import { contextBridge, ipcRenderer } from 'electron';
+
+contextBridge.exposeInMainWorld('devflow', {
+  tasksList: () => ipcRenderer.invoke('tasks:List'),
+  tasksCreate: (input: unknown) => ipcRenderer.invoke('tasks:Create', input),
+  tasksUpdate: (id: number, patch: unknown) => ipcRenderer.invoke('tasks:Update', id, patch),
+  tasksDelete: (id: number) => ipcRenderer.invoke('tasks:Delete', id),
+  tasksMove: (id: number, targetStatusId: number) => ipcRenderer.invoke('tasks:Move', id, targetStatusId),
+  statusesList: () => ipcRenderer.invoke('statuses:List'),
+  statusesSave: (input: unknown) => ipcRenderer.invoke('statuses:Save', input),
+  settingsGet: (key: string, fallback: string) => ipcRenderer.invoke('settings:Get', key, fallback),
+  settingsSet: (key: string, value: string) => ipcRenderer.invoke('settings:Set', key, value),
+  markNotified: (id: number, kind: 'upcoming' | 'due') => ipcRenderer.invoke('reminder:MarkNotified', id, kind),
+  onOpenTask: (callback: (taskId: number) => void) => {
+    ipcRenderer.on('open-task', (_e, taskId: number) => callback(taskId));
+  },
+});

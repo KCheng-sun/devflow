@@ -1,19 +1,36 @@
-/**
- * This file will automatically be loaded by vite and run in the "renderer" context.
- * To learn more about the differences between the "main" and the "renderer" context in
- * Electron, visit:
- *
- * https://electronjs.org/docs/tutorial/process-model
- *
- * By default, Node.js integration in this file is disabled. When enabling Node.js integration
- * in a renderer process, please be aware of potential security implications. You can read
- * more about security risks here:
- *
- * https://electronjs.org/docs/tutorial/security
- */
+import './renderer/style.css';
+import { api } from './renderer/api';
+import { renderBoard } from './renderer/board';
+import { openTaskDialog } from './renderer/dialog';
+import type { Status, Task } from './shared/types';
 
-import './index.css';
+interface BoardState {
+  tasks: Task[];
+  statuses: Status[];
+  leadMinutes: number;
+}
 
-console.log(
-  '👋 This message is being logged by the renderer process, included via Vite',
-);
+let state: BoardState = { tasks: [], statuses: [], leadMinutes: 1440 };
+const boardEl = document.getElementById('board')!;
+
+async function refresh(): Promise<void> {
+  const [tasks, statuses, lead] = await Promise.all([
+    api.tasksList(),
+    api.statusesList(),
+    api.settingsGet('reminder_lead_minutes', '1440'),
+  ]);
+  state = { tasks, statuses, leadMinutes: Number(lead) || 1440 };
+  renderBoard(boardEl, state, (task) => openTaskDialog(task, state.statuses, refresh));
+}
+
+document.getElementById('new-task')!.addEventListener('click', () => {
+  openTaskDialog(null, state.statuses, refresh);
+});
+
+// Task 8：点系统通知聚焦并打开任务
+api.onOpenTask((taskId) => {
+  const task = state.tasks.find((t) => t.id === taskId);
+  if (task) openTaskDialog(task, state.statuses, refresh);
+});
+
+refresh();

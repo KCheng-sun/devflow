@@ -1,0 +1,143 @@
+import type { Status, Task } from '../shared/types';
+import { api } from './api';
+
+/** datetime-local 需要 'YYYY-MM-DDTHH:mm' 的本地时间字符串 */
+function toLocalInput(iso: string | null): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+/** 输入框本地时间 → UTC ISO 存储 */
+function fromLocalInput(v: string): string | null {
+  return v === '' ? null : new Date(v).toISOString();
+}
+
+/** 编辑：当前状态 + allowed_next 目标可选；新建：全部状态可选 */
+function statusOptions(task: Task | null, statuses: Status[]): { id: number; name: string }[] {
+  if (!task) return statuses.map((s) => ({ id: s.id, name: s.name }));
+  const current = statuses.find((s) => s.id === task.status_id);
+  const targets = statuses.filter((s) => current?.allowed_next.includes(s.id));
+  return [
+    ...(current ? [{ id: current.id, name: current.name }] : []),
+    ...targets.map((s) => ({ id: s.id, name: s.name })),
+  ];
+}
+
+export function openTaskDialog(
+  task: Task | null,
+  statuses: Status[],
+  refresh: () => Promise<void>,
+): void {
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+
+  const modal = document.createElement('form');
+  modal.className = 'modal';
+
+  const addField = (label: string, el: HTMLElement) => {
+    const l = document.createElement('label');
+    l.textContent = label;
+    l.appendChild(el);
+    modal.appendChild(l);
+  };
+
+  const title = document.createElement('input');
+  title.type = 'text';
+  title.value = task?.title ?? '';
+  title.required = true;
+  addField('标题', title);
+
+  const description = document.createElement('textarea');
+  description.rows = 3;
+  description.value = task?.description ?? '';
+  addField('描述', description);
+
+  const select = document.createElement('select');
+  const options = statusOptions(task, statuses);
+  for (const o of options) {
+    const opt = document.createElement('option');
+    opt.value = String(o.id);
+    opt.textContent = o.name;
+    opt.selected = task ? o.id === task.status_id : o.id === options[0]?.id;
+    select.appendChild(opt);
+  }
+  addField('状态', select);
+
+  const start = document.createElement('input');
+  start.type = 'datetime-local';
+  start.value = toLocalInput(task?.start_at ?? null);
+  addField('开始时间（可选）', start);
+
+  const due = document.createElement('input');
+  due.type = 'datetime-local';
+  due.value = toLocalInput(task?.due_at ?? null);
+  addField('截止时间（可选，设置后启用提醒）', due);
+
+  const close = () => overlay.remove();
+
+  const buttons = document.createElement('div');
+  buttons.className = 'modal-buttons';
+
+  const cancel = document.createElement('button');
+  cancel.type = 'button';
+  cancel.textContent = '取消';
+  cancel.addEventListener('click', close);
+  buttons.appendChild(cancel);
+
+  if (task) {
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'danger';
+    del.textContent = '删除';
+    del.addEventListener('click', async () => {
+      if (!confirm(`删除任务「${task.title}」？`)) return;
+      try {
+        await api.tasksDelete(task.id);
+        close();
+        await refresh();
+      } catch (e) {
+        alert(String(e));
+      }
+    });
+    buttons.appendChild(del);
+  }
+
+  const save = document.createElement('button');
+  save.type = 'submit';
+  save.className = 'primary';
+  save.textContent = '保存';
+  buttons.appendChild(save);
+  modal.appendChild(buttons);
+
+  modal.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const targetStatusId = Number(select.value);
+    const patch = {
+      title: title.value,
+      description: description.value,
+      start_at: fromLocalInput(start.value),
+      due_at: fromLocalInput(due.value),
+    };
+    try {
+      if (task) {
+        if (targetStatusId !== task.status_id) await api.tasksMove(task.id, targetStatusId);
+        await api.tasksUpdate(task.id, patch);
+      } else {
+        await api.tasksCreate({ ...patch, status_id: targetStatusId });
+      }
+      close();
+      await refresh();
+    } catch (e) {
+      alert(e instanceof Error ? e.message : String(e));
+    }
+  });
+
+  overlay.appendChild(modal);
+  overlay.addEventListener('mousedown', (ev) => {
+    if (ev.target === overlay) close();
+  });
+  document.body.appendChild(overlay);
+  title.focus();
+}
