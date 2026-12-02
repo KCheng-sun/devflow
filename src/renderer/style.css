@@ -170,7 +170,10 @@ button.danger { color: var(--red); border-color: var(--red); }
   content: '▾';
   position: absolute;
   right: 10px;
-  top: 19px;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center; /* 随控件实际高度始终垂直居中 */
   color: var(--muted);
   pointer-events: none;
   font-size: 11px;
