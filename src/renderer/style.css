@@ -198,7 +198,7 @@ button.danger { color: var(--red); border-color: var(--red); }
   border-radius: 99px;
   background: #e5e7eb;
   overflow: hidden;
-  cursor: ew-resize;
+  cursor: pointer; /* 按用户习惯：小手 */
   touch-action: none; /* 拖动不触发滚动 */
 }
 .progress-track::before { content: ''; position: absolute; inset: -6px 0; } /* 扩大可抓取热区 */
