@@ -46,6 +46,7 @@ describe('openDb', () => {
 
   it('openDb 幂等：二次打开不报错不重 seed', () => {
     const db1 = fresh();
+    dbs.splice(dbs.indexOf(db1), 1); // 测试内手动关闭，避免 afterAll 重复 close
     db1.close();
     const db2 = fresh();
     const count = (db2.prepare('SELECT COUNT(*) c FROM statuses').get() as { c: number }).c;
