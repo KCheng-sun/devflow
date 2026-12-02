@@ -1,5 +1,6 @@
 import type { Status, Task } from '../shared/types';
 import { api } from './api';
+import { closeWithFade } from './anim';
 import { autoHideScrollbar } from './scrollbar';
 
 /** datetime-local 需要 'YYYY-MM-DDTHH:mm' 的本地时间字符串 */
@@ -77,7 +78,7 @@ export function openTaskDialog(
   due.value = toLocalInput(task?.due_at ?? null);
   addField('截止时间（可选，设置后启用提醒）', due);
 
-  const close = () => overlay.remove();
+  const close = () => closeWithFade(overlay);
 
   const buttons = document.createElement('div');
   buttons.className = 'modal-buttons';

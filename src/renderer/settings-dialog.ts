@@ -1,5 +1,6 @@
 import type { Status, StatusInput } from '../shared/types';
 import { api } from './api';
+import { closeWithFade } from './anim';
 import { autoHideScrollbar } from './scrollbar';
 
 interface RowState {
@@ -228,7 +229,7 @@ export async function openSettingsDialog(refresh: () => Promise<void>): Promise<
   const cancel = document.createElement('button');
   cancel.type = 'button';
   cancel.textContent = '取消';
-  cancel.addEventListener('click', () => overlay.remove());
+  cancel.addEventListener('click', () => closeWithFade(overlay));
   const save = document.createElement('button');
   save.type = 'submit';
   save.className = 'primary';
@@ -242,7 +243,7 @@ export async function openSettingsDialog(refresh: () => Promise<void>): Promise<
       await api.statusesSave(toInput(rows));
       await api.settingsSet('reminder_lead_minutes', String(Math.max(1, Number(leadInput.value) || 1440)));
       await api.settingsSetAutostart(autoCb.checked);
-      overlay.remove();
+      closeWithFade(overlay);
       await refresh();
     } catch (e) {
       alert(e instanceof Error ? e.message : String(e));
@@ -251,7 +252,7 @@ export async function openSettingsDialog(refresh: () => Promise<void>): Promise<
 
   overlay.appendChild(modal);
   overlay.addEventListener('mousedown', (ev) => {
-    if (ev.target === overlay) overlay.remove();
+    if (ev.target === overlay) closeWithFade(overlay);
   });
   document.body.appendChild(overlay);
 }
