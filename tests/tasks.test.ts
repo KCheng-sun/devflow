@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { afterAll, describe, expect, it } from 'vitest';
 import { openDb } from '../src/main/db';
-import { createTask, deleteTask, listTasks, markNotified, moveTask, reorderTasks, setProgress, updateTask } from '../src/main/store/tasks';
+import { archiveTasks, createTask, deleteTask, listArchived, listTasks, markNotified, moveTask, reorderTasks, setProgress, unarchiveTask, updateTask } from '../src/main/store/tasks';
 
 const dbs: DatabaseSync[] = [];
 const fresh = () => {
@@ -147,6 +147,36 @@ describe('task crud', () => {
     setProgress(db, t2.id, 60);
     const moved = moveTask(db, t2.id, 3); // 手动拖到待验证
     expect(moved.progress).toBe(0);
+  });
+
+  it('归档：隐藏主列表，可查归档列表；恢复可选状态不校验流转', () => {
+    const db = fresh();
+    const a = createTask(db, { title: 'a', status_id: 3 });
+    const done = moveTask(db, a.id, 4); // 待验证 → 完成
+    expect(done.completed_at).not.toBeNull();
+
+    archiveTasks(db, [a.id]);
+    expect(listTasks(db).map((t) => t.id)).not.toContain(a.id); // 主列表不显示
+    const archived = listArchived(db);
+    expect(archived.map((t) => t.id)).toEqual([a.id]);
+    expect(archived[0].archived_at).not.toBeNull();
+
+    // 恢复到「待办」——不校验流转（完成→待办本不被 allowed_next 允许）
+    const restored = unarchiveTask(db, a.id, 1);
+    expect(restored.archived_at).toBeNull();
+    expect(restored.status_id).toBe(1);
+    expect(restored.completed_at).toBeNull(); // 回到非完成态清掉完成时间
+    expect(restored.progress).toBe(0);
+    expect(listArchived(db)).toEqual([]);
+
+    // 恢复到完成态：保留完成时间
+    const b = createTask(db, { title: 'b', status_id: 3 });
+    moveTask(db, b.id, 4);
+    const bDone = listTasks(db).find((t) => t.id === b.id)!;
+    archiveTasks(db, [b.id]);
+    const restoredB = unarchiveTask(db, b.id, 4);
+    expect(restoredB.status_id).toBe(4);
+    expect(restoredB.completed_at).toBe(bDone.completed_at);
   });
 
   it('markNotified 置位对应列', () => {

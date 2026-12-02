@@ -18,6 +18,7 @@ export interface TaskRow {
   status_id: number;
   position: number;
   progress: number;
+  archived_at: string | null;
   start_at: string | null;
   due_at: string | null;
   created_at: string;
@@ -47,6 +48,7 @@ export function rowToTask(r: TaskRow): Task {
     status_id: r.status_id,
     position: r.position,
     progress: r.progress,
+    archived_at: r.archived_at,
     start_at: r.start_at,
     due_at: r.due_at,
     created_at: r.created_at,
@@ -76,6 +78,7 @@ export function openDb(path: string): DatabaseSync {
       status_id         INTEGER NOT NULL REFERENCES statuses(id),
       position          INTEGER NOT NULL DEFAULT 0,
       progress          INTEGER NOT NULL DEFAULT 0,
+      archived_at       TEXT,
       start_at          TEXT,
       due_at            TEXT,
       created_at        TEXT NOT NULL,
@@ -117,6 +120,9 @@ export function openDb(path: string): DatabaseSync {
     const tCols = db.prepare('PRAGMA table_info(tasks)').all() as { name: string }[];
     if (!tCols.some((c) => c.name === 'progress')) {
       db.exec('ALTER TABLE tasks ADD COLUMN progress INTEGER NOT NULL DEFAULT 0');
+    }
+    if (!tCols.some((c) => c.name === 'archived_at')) {
+      db.exec('ALTER TABLE tasks ADD COLUMN archived_at TEXT');
     }
   }
 

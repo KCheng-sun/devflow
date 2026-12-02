@@ -7,6 +7,9 @@ contextBridge.exposeInMainWorld('devflow', {
   tasksDelete: (id: number) => ipcRenderer.invoke('tasks:Delete', id),
   tasksMove: (id: number, targetStatusId: number) => ipcRenderer.invoke('tasks:Move', id, targetStatusId),
   tasksSetProgress: (id: number, progress: number) => ipcRenderer.invoke('tasks:SetProgress', id, progress),
+  tasksArchive: (ids: number[]) => ipcRenderer.invoke('tasks:Archive', ids),
+  tasksListArchived: () => ipcRenderer.invoke('tasks:ListArchived'),
+  tasksUnarchive: (id: number, targetStatusId: number) => ipcRenderer.invoke('tasks:Unarchive', id, targetStatusId),
   tasksReorder: (statusId: number, orderedIds: number[]) =>
     ipcRenderer.invoke('tasks:Reorder', statusId, orderedIds),
   statusesList: () => ipcRenderer.invoke('statuses:List'),

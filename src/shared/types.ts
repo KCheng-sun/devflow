@@ -25,6 +25,7 @@ export interface Task {
   status_id: number;
   position: number; // 同状态内的序号（1 起，新进入排在末尾）
   progress: number; // 当前状态内的工作进度 0-100，换状态时清零
+  archived_at: string | null; // 非 null = 已归档（不出现在看板，可在归档弹窗恢复）
   start_at: string | null;
   due_at: string | null;
   created_at: string;

@@ -1,6 +1,7 @@
 import './renderer/style.css';
 import { api } from './renderer/api';
 import { renderBoard } from './renderer/board';
+import { openArchiveDialog } from './renderer/archive-dialog';
 import { autoHideScrollbar } from './renderer/scrollbar';
 import { openTaskDialog } from './renderer/dialog';
 import { openSettingsDialog } from './renderer/settings-dialog';
@@ -51,11 +52,22 @@ async function refresh(): Promise<void> {
         alert(e instanceof Error ? e.message : String(e));
       }
     },
+    async (ids) => {
+      try {
+        await api.tasksArchive(ids);
+        await refresh();
+      } catch (e) {
+        alert(e instanceof Error ? e.message : String(e));
+      }
+    },
   );
 }
 
 document.getElementById('new-task')!.addEventListener('click', () => {
   openTaskDialog(null, state.statuses, refresh);
+});
+document.getElementById('open-archive')!.addEventListener('click', () => {
+  void openArchiveDialog(refresh);
 });
 
 document.getElementById('open-settings')!.addEventListener('click', () => {

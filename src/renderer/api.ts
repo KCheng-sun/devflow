@@ -8,6 +8,9 @@ export interface DevflowApi {
   tasksMove(id: number, targetStatusId: number): Promise<Task>;
   tasksReorder(statusId: number, orderedIds: number[]): Promise<boolean>;
   tasksSetProgress(id: number, progress: number): Promise<Task>;
+  tasksArchive(ids: number[]): Promise<boolean>;
+  tasksListArchived(): Promise<Task[]>;
+  tasksUnarchive(id: number, targetStatusId: number): Promise<Task>;
   statusesList(): Promise<Status[]>;
   statusesSave(input: StatusInput[]): Promise<Status[]>;
   settingsGet(key: string, fallback: string): Promise<string>;

@@ -31,6 +31,7 @@ export function renderBoard(
   onMove: (taskId: number, targetStatusId: number) => void,
   onReorder: (statusId: number, orderedIds: number[]) => void,
   onSetProgress: (taskId: number, progress: number) => void,
+  onArchive: (ids: number[]) => void,
 ): void {
   container.replaceChildren();
   for (const { status, tasks } of groupTasks(state.tasks, state.statuses)) {
@@ -78,6 +79,15 @@ export function renderBoard(
     const title = document.createElement('span');
     title.textContent = `${status.name} (${tasks.length})`;
     head.appendChild(title);
+    if (status.is_done && tasks.length > 0) {
+      const archiveAll = document.createElement('button');
+      archiveAll.type = 'button';
+      archiveAll.className = 'col-archive';
+      archiveAll.textContent = '归档全部';
+      archiveAll.title = '把本列全部任务移入归档，不显示在看板';
+      archiveAll.addEventListener('click', () => onArchive(tasks.map((t) => t.id)));
+      head.appendChild(archiveAll);
+    }
     col.appendChild(head);
 
     const cards = document.createElement('div');
@@ -89,6 +99,16 @@ export function renderBoard(
       const card = document.createElement('div');
       card.className = 'card';
       card.draggable = true;
+      if (status.is_done) {
+        // 完成态卡片：右上角归档入口
+        const archive = document.createElement('button');
+        archive.type = 'button';
+        archive.className = 'card-archive';
+        archive.textContent = '归档';
+        archive.title = '移入归档，不显示在看板';
+        archive.addEventListener('click', () => onArchive([t.id]));
+        card.appendChild(archive);
+      }
       card.addEventListener('dragstart', (e) => {
         dragTask = t;
         dragTaskAllowed = state.statuses.find((s) => s.id === t.status_id)?.allowed_next ?? [];

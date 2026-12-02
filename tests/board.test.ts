@@ -19,6 +19,7 @@ const task = (id: number, status_id: number, over: Partial<Task> = {}): Task => 
   status_id,
   position: id,
   progress: 0,
+  archived_at: null,
   start_at: null,
   due_at: null,
   created_at: '2026-12-01T00:00:00',

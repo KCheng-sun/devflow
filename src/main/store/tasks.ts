@@ -22,7 +22,7 @@ function statusExists(db: DatabaseSync, statusId: number): boolean {
 
 export function listTasks(db: DatabaseSync): Task[] {
   const rows = db
-    .prepare('SELECT * FROM tasks ORDER BY status_id, position, id')
+    .prepare("SELECT * FROM tasks WHERE archived_at IS NULL ORDER BY status_id, position, id")
     .all() as unknown as TaskRow[];
   return rows.map(rowToTask);
 }
@@ -124,6 +124,44 @@ export function setProgress(db: DatabaseSync, id: number, progress: number): Tas
       }
     }
   }
+  return rowToTask(getTaskRow(db, id));
+}
+
+/** 归档：不出现在看板与提醒；批量（单卡传 [id]，整列传全部） */
+export function archiveTasks(db: DatabaseSync, ids: number[]): void {
+  if (ids.length === 0) return;
+  const upd = db.prepare('UPDATE tasks SET archived_at = ?, updated_at = ? WHERE id = ? AND archived_at IS NULL');
+  const ts = now();
+  db.exec('BEGIN');
+  try {
+    for (const id of ids) upd.run(ts, ts, id);
+    db.exec('COMMIT');
+  } catch (e) {
+    db.exec('ROLLBACK');
+    throw e;
+  }
+}
+
+/** 归档列表：最近归档在前 */
+export function listArchived(db: DatabaseSync): Task[] {
+  const rows = db
+    .prepare('SELECT * FROM tasks WHERE archived_at IS NOT NULL ORDER BY archived_at DESC, id DESC')
+    .all() as unknown as TaskRow[];
+  return rows.map(rowToTask);
+}
+
+/** 恢复：可选任意状态（不走流转校验），列尾落位；回完成态保留完成时间 */
+export function unarchiveTask(db: DatabaseSync, id: number, targetStatusId: number): Task {
+  const target = db.prepare('SELECT * FROM statuses WHERE id = ?').get(targetStatusId) as
+    | { id: number; is_done: number }
+    | undefined;
+  if (!target) throw new Error(`状态不存在: ${targetStatusId}`);
+  db.prepare(
+    `UPDATE tasks SET archived_at = NULL, status_id = ?, position = ?, progress = 0,
+       completed_at = CASE WHEN ? = 1 THEN COALESCE(completed_at, ?) ELSE NULL END,
+       updated_at = ?
+     WHERE id = ?`,
+  ).run(targetStatusId, nextPosition(db, targetStatusId), target.is_done, now(), now(), id);
   return rowToTask(getTaskRow(db, id));
 }
 

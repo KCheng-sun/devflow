@@ -65,6 +65,7 @@ describe('openDb', () => {
     expect(order.map((r) => r.title)).toEqual(['早到期', '晚到期', '无到期']);
     expect((db.prepare('SELECT progress_enabled FROM statuses WHERE id = 1').get() as { progress_enabled: number }).progress_enabled).toBe(0);
     expect((db.prepare('SELECT progress FROM tasks LIMIT 1').get() as { progress: number }).progress).toBe(0);
+    expect((db.prepare('SELECT archived_at FROM tasks LIMIT 1').get() as { archived_at: unknown }).archived_at).toBeNull();
   });
 
   it('openDb 幂等：二次打开不报错不重 seed', () => {

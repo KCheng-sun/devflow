@@ -13,6 +13,7 @@ const task = (over: Partial<Task> = {}): Task => ({
   status_id: 1,
   position: 1,
   progress: 0,
+  archived_at: null,
   start_at: null,
   due_at: iso(minutes(60)),
   created_at: NOW.toISOString(),
