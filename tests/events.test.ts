@@ -6,7 +6,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { openDb } from '../src/main/db';
 import { createTask, moveTask, archiveTasks, setProgress, unarchiveTask } from '../src/main/store/tasks';
 import { listEvents } from '../src/main/store/events';
-import { buildReportPrompt } from '../src/main/report/prompt';
+import { buildReportPrompt, buildSystemPrompt } from '../src/main/report/prompt';
 
 const dbs: DatabaseSync[] = [];
 const fresh = () => {
@@ -74,6 +74,15 @@ describe('task events', () => {
 });
 
 describe('buildReportPrompt', () => {
+  it('buildSystemPrompt：无模板用默认；有模板注入并要求按风格生成', () => {
+    const base = buildSystemPrompt(undefined);
+    expect(base).not.toContain('模板');
+    const withTpl = buildSystemPrompt('【本周完成】\n1. xxx');
+    expect(withTpl).toContain('汇报模板示例');
+    expect(withTpl).toContain('【本周完成】');
+    expect(withTpl).toContain('严格参考其结构、语气与格式风格');
+  });
+
   it('包含周期、任务当前状态、期内新建与完成、事件时间线', () => {
     const prompt = buildReportPrompt(
       {

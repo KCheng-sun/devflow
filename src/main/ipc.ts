@@ -33,6 +33,7 @@ export function registerIpc(db: DatabaseSync): void {
       baseUrl: getSetting(db, 'llm_base_url', 'https://api.deepseek.com'),
       apiKey: getSetting(db, 'llm_api_key', ''),
       model: getSetting(db, 'llm_model', 'deepseek-chat'),
+      template: getSetting(db, 'llm_report_template', ''),
     };
     return generateReport(db, llm, kind, custom ?? undefined);
   });

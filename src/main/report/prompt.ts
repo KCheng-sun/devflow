@@ -79,3 +79,16 @@ export const REPORT_SYSTEM_PROMPT = [
   '2. 只使用提供的数据，不要编造任务或结论；可在结尾用一句话总结整体进展。',
   '3. 语言简洁、面向汇报对象（上级/团队），控制在 400 字以内。',
 ].join('\n');
+
+/** 系统提示词：用户配置了模板示例时，要求按模板风格生成 */
+export function buildSystemPrompt(template?: string): string {
+  const tpl = template?.trim();
+  if (!tpl) return REPORT_SYSTEM_PROMPT;
+  return [
+    REPORT_SYSTEM_PROMPT,
+    '4. 用户提供了汇报模板示例，生成时严格参考其结构、语气与格式风格，覆盖上述默认小节要求。',
+    '',
+    '【汇报模板示例】',
+    tpl,
+  ].join('\n');
+}

@@ -287,6 +287,15 @@ export async function openSettingsDialog(refresh: () => Promise<void>): Promise<
   const baseUrlInput = mkLlmField('API Base URL', llmBase, 'text');
   const apiKeyInput = mkLlmField('API Key', llmKey, 'password');
   const modelInput = mkLlmField('模型', llmModel, 'text');
+  const [llmTemplate] = await Promise.all([api.settingsGet('llm_report_template', '')]);
+  const tplLabel = document.createElement('label');
+  tplLabel.textContent = '汇报模板示例（生成时按此风格）';
+  const tplInput = document.createElement('textarea');
+  tplInput.rows = 6;
+  tplInput.value = llmTemplate;
+  tplInput.placeholder = '示例：\n【本周完成】\n1. xxx\n【风险与问题】\n- xxx\n【下周计划】\n1. xxx';
+  tplLabel.appendChild(tplInput);
+  llmSection.appendChild(tplLabel);
   const llmHint = document.createElement('div');
   llmHint.className = 'settings-hint';
   llmHint.textContent = '任意 OpenAI 兼容服务（DeepSeek/Qwen/GLM/OpenAI 等），模型名自由填写';
@@ -315,6 +324,7 @@ export async function openSettingsDialog(refresh: () => Promise<void>): Promise<
       await api.settingsSet('llm_base_url', baseUrlInput.value.trim() || 'https://api.deepseek.com');
       await api.settingsSet('llm_api_key', apiKeyInput.value.trim());
       await api.settingsSet('llm_model', modelInput.value.trim() || 'deepseek-chat');
+      await api.settingsSet('llm_report_template', tplInput.value);
       closeWithFade(overlay);
       await refresh();
     } catch (e) {

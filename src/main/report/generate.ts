@@ -1,7 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { TaskRow } from '../db';
 import { listEvents, type TaskEvent } from '../store/events';
-import { buildReportPrompt, REPORT_SYSTEM_PROMPT, type PeriodKind, type ReportInput, type ReportTaskSnap } from './prompt';
+import { buildReportPrompt, buildSystemPrompt, type PeriodKind, type ReportInput, type ReportTaskSnap } from './prompt';
 import { chatCompletion } from '../llm';
 
 function snap(rows: { title: string; status: string; progress: number; is_done: number }[]): ReportTaskSnap[] {
@@ -70,13 +70,13 @@ function isDoneStatus(db: DatabaseSync, statusId: number): boolean {
 /** 一键生成：收数据 → 组提示词 → 调 LLM */
 export async function generateReport(
   db: DatabaseSync,
-  llm: { baseUrl: string; apiKey: string; model: string },
+  llm: { baseUrl: string; apiKey: string; model: string; template?: string },
   kind: PeriodKind,
   custom?: { from: string; to: string },
 ): Promise<{ text: string; prompt: string }> {
   const { from, to } = periodRange(kind, custom);
   const data = collectReportData(db, from, to);
   const prompt = buildReportPrompt(data, kind);
-  const text = await chatCompletion({ ...llm, system: REPORT_SYSTEM_PROMPT, user: prompt });
+  const text = await chatCompletion({ ...llm, system: buildSystemPrompt(llm.template), user: prompt });
   return { text, prompt };
 }
