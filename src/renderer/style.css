@@ -9,6 +9,12 @@
 
 * { box-sizing: border-box; }
 
+/* 细滚动条：不遮挡容器圆角（原生方头条会盖住右上下圆角） */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: #c4c4c4; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #a8a8a8; }
+::-webkit-scrollbar-track { background: transparent; }
+
 body {
   margin: 0;
   font-family: 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif;
