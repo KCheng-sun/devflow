@@ -14,9 +14,14 @@ body {
   font-family: 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif;
   color: var(--text);
   background: #f4f5f7;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden; /* 整体不滚动，各列内部滚动 */
 }
 
 header {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -42,21 +47,31 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 button.danger { color: var(--red); border-color: var(--red); }
 
 #board {
+  flex: 1 1 0;
+  min-height: 0;
   display: flex;
   gap: 12px;
   padding: 16px;
-  overflow-x: auto;
-  align-items: flex-start;
-  min-height: calc(100vh - 46px);
+  overflow-x: auto; /* 列多到挤不下时才横向滚动 */
+  overflow-y: hidden;
 }
 
 .column {
   flex: 1 1 0; /* 均分占满窗口宽度，列多时回退最小宽并横向滚动 */
   min-width: 150px;
+  min-height: 0; /* 允许内部滚动 */
+  display: flex;
+  flex-direction: column; /* 列头固定，卡片区独占剩余高度 */
   background: #fff;
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 10px;
+}
+
+.cards {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .column.drop-ok { border-color: var(--accent); background: #eef4ff; }

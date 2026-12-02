@@ -72,6 +72,10 @@ export function renderBoard(
     head.appendChild(title);
     col.appendChild(head);
 
+    const cards = document.createElement('div');
+    cards.className = 'cards';
+    col.appendChild(cards);
+
     for (const t of tasks) {
       const card = document.createElement('div');
       card.className = 'card';
@@ -99,7 +103,7 @@ export function renderBoard(
         card.appendChild(due);
       }
       card.addEventListener('dblclick', () => onEdit(t));
-      col.appendChild(card);
+      cards.appendChild(card);
     }
     container.appendChild(col);
   }
