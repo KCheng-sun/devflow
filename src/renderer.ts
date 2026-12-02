@@ -2,6 +2,7 @@ import './renderer/style.css';
 import { api } from './renderer/api';
 import { renderBoard } from './renderer/board';
 import { openArchiveDialog } from './renderer/archive-dialog';
+import { openReportDialog } from './renderer/report-dialog';
 import { autoHideScrollbar } from './renderer/scrollbar';
 import { openTaskDialog } from './renderer/dialog';
 import { openSettingsDialog } from './renderer/settings-dialog';
@@ -68,6 +69,9 @@ document.getElementById('new-task')!.addEventListener('click', () => {
 });
 document.getElementById('open-archive')!.addEventListener('click', () => {
   void openArchiveDialog(refresh);
+});
+document.getElementById('open-report')!.addEventListener('click', () => {
+  openReportDialog();
 });
 
 document.getElementById('open-settings')!.addEventListener('click', () => {

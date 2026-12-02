@@ -91,6 +91,14 @@ export function openDb(path: string): DatabaseSync {
       key   TEXT PRIMARY KEY,
       value TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS task_events (
+      id         INTEGER PRIMARY KEY,
+      task_id    INTEGER NOT NULL,
+      task_title TEXT NOT NULL,
+      type       TEXT NOT NULL,
+      detail     TEXT NOT NULL DEFAULT '{}',
+      created_at TEXT NOT NULL
+    );
   `);
 
   // 旧库迁移：无 position 列时补上，并按既有视觉顺序（到期升序、无到期排后）回填

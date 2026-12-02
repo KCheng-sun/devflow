@@ -237,6 +237,32 @@ export async function openSettingsDialog(refresh: () => Promise<void>): Promise<
   autoLabel.appendChild(document.createTextNode('开机自动启动'));
   reminderSection.appendChild(autoLabel);
 
+  // ── 汇报 LLM（自由配置：任意 OpenAI 兼容端点）──
+  heading('汇报 LLM');
+  const llmSection = section();
+  const [llmBase, llmKey, llmModel] = await Promise.all([
+    api.settingsGet('llm_base_url', 'https://api.deepseek.com'),
+    api.settingsGet('llm_api_key', ''),
+    api.settingsGet('llm_model', 'deepseek-chat'),
+  ]);
+  const mkLlmField = (labelText: string, value: string, type: string) => {
+    const l = document.createElement('label');
+    l.textContent = labelText;
+    const inp = document.createElement('input');
+    inp.type = type;
+    inp.value = value;
+    l.appendChild(inp);
+    llmSection.appendChild(l);
+    return inp;
+  };
+  const baseUrlInput = mkLlmField('API Base URL', llmBase, 'text');
+  const apiKeyInput = mkLlmField('API Key', llmKey, 'password');
+  const modelInput = mkLlmField('模型', llmModel, 'text');
+  const llmHint = document.createElement('div');
+  llmHint.className = 'settings-hint';
+  llmHint.textContent = '任意 OpenAI 兼容服务（DeepSeek/Qwen/GLM/OpenAI 等），模型名自由填写';
+  llmSection.appendChild(llmHint);
+
   // ── 按钮 ──
   const buttons = document.createElement('div');
   buttons.className = 'modal-buttons';
@@ -257,6 +283,9 @@ export async function openSettingsDialog(refresh: () => Promise<void>): Promise<
       await api.statusesSave(toInput(rows));
       await api.settingsSet('reminder_lead_minutes', String(Math.max(1, Number(leadInput.value) || 1440)));
       await api.settingsSetAutostart(autoCb.checked);
+      await api.settingsSet('llm_base_url', baseUrlInput.value.trim() || 'https://api.deepseek.com');
+      await api.settingsSet('llm_api_key', apiKeyInput.value.trim());
+      await api.settingsSet('llm_model', modelInput.value.trim() || 'deepseek-chat');
       closeWithFade(overlay);
       await refresh();
     } catch (e) {

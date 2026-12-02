@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { rowToTask, type TaskRow } from '../db';
 import type { Task, TaskCreate, TaskPatch } from '../../shared/types';
+import { recordEvent } from './events';
 
 const now = () => new Date().toISOString();
 
@@ -43,7 +44,10 @@ export function createTask(db: DatabaseSync, input: TaskCreate): Task {
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(title, input.description ?? '', input.status_id, nextPosition(db, input.status_id), input.start_at ?? null, input.due_at ?? null, ts, ts);
-  return rowToTask(getTaskRow(db, Number(r.lastInsertRowid)));
+  const task = rowToTask(getTaskRow(db, Number(r.lastInsertRowid)));
+  const statusName = (db.prepare('SELECT name FROM statuses WHERE id = ?').get(input.status_id) as { name: string }).name;
+  recordEvent(db, { id: task.id, title: task.title }, 'created', { status: statusName }, ts);
+  return task;
 }
 
 export function updateTask(db: DatabaseSync, id: number, patch: TaskPatch): Task {
@@ -95,30 +99,39 @@ export function moveTask(db: DatabaseSync, id: number, targetStatusId: number): 
     throw new Error(`「${currentRow.name}」不允许流转到「${targetRow.name}」`);
   }
   const targetDone = targetRow.is_done === 1;
+  const ts = now();
   db.prepare(
     'UPDATE tasks SET status_id = ?, position = ?, progress = 0, completed_at = ?, updated_at = ? WHERE id = ?',
-  ).run(targetStatusId, nextPosition(db, targetStatusId), targetDone ? now() : null, now(), id);
+  ).run(targetStatusId, nextPosition(db, targetStatusId), targetDone ? ts : null, ts, id);
+  recordEvent(db, { id, title: task.title }, 'moved', { from: currentRow.name, to: targetRow.name }, ts);
   return rowToTask(getTaskRow(db, id));
 }
 
-/** 设进度（夹取 0-100）。启用进度的状态打满 100 时自动流转到 allowed_next 中列序最靠前的目标，并清零进度 */
+/** 设进度（夹取 0-100）。启用进度的状态打满 100 时自动流转到 allowed_next 顺序首个目标，并清零 */
 export function setProgress(db: DatabaseSync, id: number, progress: number): Task {
+  const task = rowToTask(getTaskRow(db, id));
   const p = Math.max(0, Math.min(100, Math.round(progress)));
-  db.prepare('UPDATE tasks SET progress = ?, updated_at = ? WHERE id = ?').run(p, now(), id);
+  if (p !== task.progress) {
+    const ts = now();
+    db.prepare('UPDATE tasks SET progress = ?, updated_at = ? WHERE id = ?').run(p, ts, id);
+    recordEvent(db, { id, title: task.title }, 'progress', { from: task.progress, to: p }, ts);
+  }
   if (p === 100) {
     const st = db
       .prepare('SELECT * FROM statuses WHERE id = (SELECT status_id FROM tasks WHERE id = ?)')
-      .get(id) as { progress_enabled: number; allowed_next: string } | undefined;
+      .get(id) as { progress_enabled: number; allowed_next: string; name: string } | undefined;
     if (st?.progress_enabled === 1) {
       // 取 allowed_next 顺序中的第一个有效目标（勾选顺序 = 用户定义的“下一个”优先级）
       const allowed = JSON.parse(st.allowed_next) as number[];
       const target = allowed
-        .map((id) => db.prepare('SELECT * FROM statuses WHERE id = ?').get(id) as { id: number; position: number; is_done: number } | undefined)
+        .map((id) => db.prepare('SELECT * FROM statuses WHERE id = ?').get(id) as { id: number; position: number; is_done: number; name: string } | undefined)
         .find((r) => r !== undefined);
       if (target) {
+        const ts = now();
         db.prepare(
           'UPDATE tasks SET status_id = ?, position = ?, progress = 0, completed_at = ?, updated_at = ? WHERE id = ?',
-        ).run(target.id, nextPosition(db, target.id), target.is_done === 1 ? now() : null, now(), id);
+        ).run(target.id, nextPosition(db, target.id), target.is_done === 1 ? ts : null, ts, id);
+        recordEvent(db, { id, title: task.title }, 'moved', { from: st.name, to: target.name }, ts);
       }
     }
   }
@@ -132,7 +145,11 @@ export function archiveTasks(db: DatabaseSync, ids: number[]): void {
   const ts = now();
   db.exec('BEGIN');
   try {
-    for (const id of ids) upd.run(ts, ts, id);
+    for (const id of ids) {
+      const t = rowToTask(getTaskRow(db, id));
+      upd.run(ts, ts, id);
+      recordEvent(db, { id, title: t.title }, 'archived', {}, ts);
+    }
     db.exec('COMMIT');
   } catch (e) {
     db.exec('ROLLBACK');
@@ -160,7 +177,10 @@ export function unarchiveTask(db: DatabaseSync, id: number, targetStatusId: numb
        updated_at = ?
      WHERE id = ?`,
   ).run(targetStatusId, nextPosition(db, targetStatusId), target.is_done, now(), now(), id);
-  return rowToTask(getTaskRow(db, id));
+  const t = rowToTask(getTaskRow(db, id));
+  const toName = (db.prepare('SELECT name FROM statuses WHERE id = ?').get(targetStatusId) as { name: string }).name;
+  recordEvent(db, { id, title: t.title }, 'unarchived', { to: toName }, now());
+  return t;
 }
 
 /** 手工重排：orderedIds 为该状态内完整的新顺序 */

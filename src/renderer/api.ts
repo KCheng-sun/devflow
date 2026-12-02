@@ -11,6 +11,10 @@ export interface DevflowApi {
   tasksArchive(ids: number[]): Promise<boolean>;
   tasksListArchived(): Promise<Task[]>;
   tasksUnarchive(id: number, targetStatusId: number): Promise<Task>;
+  reportGenerate(
+    kind: 'day' | 'week' | 'month' | 'custom',
+    custom: { from: string; to: string } | null,
+  ): Promise<{ text: string; prompt: string }>;
   statusesList(): Promise<Status[]>;
   statusesSave(input: StatusInput[]): Promise<Status[]>;
   settingsGet(key: string, fallback: string): Promise<string>;
