@@ -145,7 +145,8 @@ export async function openSettingsDialog(refresh: () => Promise<void>): Promise<
         const names = [...row.allowed]
           .map((k) => rows.find((r) => r.key === k)?.name ?? '')
           .filter(Boolean);
-        btn.textContent = (names.length > 0 ? names.join('、') : '未设置流转目标') + ' ▾';
+        btn.textContent = names.length > 0 ? names.join('、') : '未设置流转目标';
+        btn.classList.toggle('placeholder', names.length === 0);
       };
       const panel = document.createElement('div');
       panel.className = 'flow-panel';

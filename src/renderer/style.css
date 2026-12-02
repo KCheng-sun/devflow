@@ -165,34 +165,57 @@ button.danger { color: var(--red); border-color: var(--red); }
 .status-line input[type='text'] { flex: 1; }
 .status-line input[type='color'] { width: 34px; height: 26px; padding: 0; border: 1px solid var(--border); border-radius: 4px; }
 
-.flow-select { margin-top: 6px; }
+.flow-select { position: relative; margin-top: 6px; }
+.flow-select::after {
+  content: '▾';
+  position: absolute;
+  right: 10px;
+  top: 19px;
+  color: var(--muted);
+  pointer-events: none;
+  font-size: 11px;
+}
 .flow-btn {
+  display: block;
   width: 100%;
   text-align: left;
-  font-size: 12px;
-  color: var(--muted);
+  font-family: inherit;
+  font-size: 13px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.flow-btn.placeholder { color: var(--muted); }
+.flow-btn:hover { border-color: var(--accent); }
 .flow-panel {
   position: absolute;
-  left: 6px;
-  right: 6px;
+  left: 0;
+  right: 0;
   top: 100%;
   margin-top: 2px;
   background: #fff;
   border: 1px solid var(--border);
   border-radius: 6px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
-  padding: 6px;
+  padding: 4px;
   z-index: 20;
   max-height: 180px;
   overflow-y: auto;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
 }
+.flow-panel .inline-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.flow-panel .inline-label:hover { background: #eef4ff; }
 
 .inline-label { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; margin-right: 8px; }
 .inline-label input[type='checkbox'] { width: auto; }
