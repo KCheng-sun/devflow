@@ -10,6 +10,7 @@ import { FuseV1Options, FuseVersion } from '@electron/fuses';
 const config: ForgeConfig = {
   packagerConfig: {
     asar: true,
+    icon: 'src/icons/devflow', // exe/快捷方式/Alt-Tab 图标，与托盘/弹窗同设计
   },
   rebuildConfig: {},
   makers: [
