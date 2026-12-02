@@ -105,6 +105,7 @@ export function renderBoard(
             day: '2-digit',
             hour: '2-digit',
             minute: '2-digit',
+            second: '2-digit', // 秒级精度：同分钟内重新完成也能看出时间已更新
           })}`;
           card.appendChild(done);
         }

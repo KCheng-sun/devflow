@@ -50,6 +50,19 @@ describe('moveTask', () => {
     expect(back.completed_at).toBeNull();
   });
 
+  it('从完成态回退清空 completed_at，再进完成态重新记录时间', () => {
+    const db = fresh();
+    const t = createTask(db, { title: 't', status_id: 3 });
+    const done1 = moveTask(db, t.id, 4);
+    expect(done1.completed_at).not.toBeNull();
+    const back = moveTask(db, t.id, 2); // 完成 → 进行中
+    expect(back.completed_at).toBeNull();
+    moveTask(db, back.id, 3); // 进行中 → 待验证
+    const done2 = moveTask(db, back.id, 4); // 待验证 → 完成
+    expect(done2.completed_at).not.toBeNull();
+    expect(done2.completed_at! > done1.completed_at!).toBe(true);
+  });
+
   it('目标为脏 allowed_next 中的已删 id 也不放行', () => {
     const db = fresh();
     const t = createTask(db, { title: 't', status_id: 1 });
