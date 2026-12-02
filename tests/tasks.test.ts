@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { afterAll, describe, expect, it } from 'vitest';
 import { openDb } from '../src/main/db';
-import { archiveTasks, createTask, deleteTask, listArchived, listTasks, markNotified, moveTask, reorderTasks, setProgress, unarchiveTask, updateTask } from '../src/main/store/tasks';
+import { archiveTasks, createTask, deleteTask, listArchived, listArchivedPage, listTasks, listTasksByStatus, markNotified, moveTask, reorderTasks, setProgress, unarchiveTask, updateTask } from '../src/main/store/tasks';
 
 const dbs: DatabaseSync[] = [];
 const fresh = () => {
@@ -177,6 +177,27 @@ describe('task crud', () => {
     const restoredB = unarchiveTask(db, b.id, 4);
     expect(restoredB.status_id).toBe(4);
     expect(restoredB.completed_at).toBe(bDone.completed_at);
+  });
+
+  it('分页：按状态取任务与总数；归档分页倒序', () => {
+    const db = fresh();
+    for (let i = 1; i <= 60; i++) createTask(db, { title: `t${i}`, status_id: 1 });
+    const p1 = listTasksByStatus(db, 1, 0, 50);
+    expect(p1.total).toBe(60);
+    expect(p1.tasks.length).toBe(50);
+    expect(p1.tasks[0].title).toBe('t1');
+    const p2 = listTasksByStatus(db, 1, 50, 50);
+    expect(p2.tasks.length).toBe(10);
+    expect(p2.tasks[0].title).toBe('t51');
+
+    const a = createTask(db, { title: 'a', status_id: 3 });
+    moveTask(db, a.id, 4);
+    const b = createTask(db, { title: 'b', status_id: 3 });
+    moveTask(db, b.id, 4);
+    archiveTasks(db, [a.id, b.id]);
+    const ap = listArchivedPage(db, 0, 1);
+    expect(ap.total).toBe(2);
+    expect(ap.tasks.map((t) => t.title)).toEqual(['b']); // 最近归档在前
   });
 
   it('markNotified 置位对应列', () => {

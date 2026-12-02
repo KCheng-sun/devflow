@@ -10,6 +10,8 @@ export interface DevflowApi {
   tasksSetProgress(id: number, progress: number): Promise<Task>;
   tasksArchive(ids: number[]): Promise<boolean>;
   tasksListArchived(): Promise<Task[]>;
+  tasksListArchivedPage(offset: number, limit: number): Promise<{ tasks: Task[]; total: number }>;
+  tasksPage(statusId: number, offset: number, limit: number): Promise<{ tasks: Task[]; total: number }>;
   tasksUnarchive(id: number, targetStatusId: number): Promise<Task>;
   reportGenerate(
     kind: 'day' | 'week' | 'month' | 'custom',

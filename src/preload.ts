@@ -9,6 +9,10 @@ contextBridge.exposeInMainWorld('devflow', {
   tasksSetProgress: (id: number, progress: number) => ipcRenderer.invoke('tasks:SetProgress', id, progress),
   tasksArchive: (ids: number[]) => ipcRenderer.invoke('tasks:Archive', ids),
   tasksListArchived: () => ipcRenderer.invoke('tasks:ListArchived'),
+  tasksListArchivedPage: (offset: number, limit: number) =>
+    ipcRenderer.invoke('tasks:ListArchivedPage', offset, limit),
+  tasksPage: (statusId: number, offset: number, limit: number) =>
+    ipcRenderer.invoke('tasks:Page', statusId, offset, limit),
   tasksUnarchive: (id: number, targetStatusId: number) => ipcRenderer.invoke('tasks:Unarchive', id, targetStatusId),
   reportGenerate: (kind: string, custom: { from: string; to: string } | null) =>
     ipcRenderer.invoke('report:Generate', kind, custom),

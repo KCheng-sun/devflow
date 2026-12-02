@@ -2,7 +2,7 @@ import { app, ipcMain } from 'electron';
 import type { DatabaseSync } from 'node:sqlite';
 import { getSetting, setSetting } from './store/settings';
 import { listStatuses, saveStatuses } from './store/statuses';
-import { archiveTasks, createTask, deleteTask, listArchived, listTasks, markNotified, moveTask, reorderTasks, setProgress, unarchiveTask, updateTask } from './store/tasks';
+import { archiveTasks, createTask, deleteTask, listArchived, listArchivedPage, listTasks, listTasksByStatus, markNotified, moveTask, reorderTasks, setProgress, unarchiveTask, updateTask } from './store/tasks';
 import { generateReport } from './report/generate';
 import type { PeriodKind } from './report/prompt';
 import type { StatusInput, TaskCreate, TaskPatch } from '../shared/types';
@@ -27,6 +27,10 @@ export function registerIpc(db: DatabaseSync): void {
     return true;
   });
   ipcMain.handle('tasks:ListArchived', () => listArchived(db));
+  ipcMain.handle('tasks:ListArchivedPage', (_e, offset: number, limit: number) => listArchivedPage(db, offset, limit));
+  ipcMain.handle('tasks:Page', (_e, statusId: number, offset: number, limit: number) =>
+    listTasksByStatus(db, statusId, offset, limit),
+  );
   ipcMain.handle('tasks:Unarchive', (_e, id: number, targetStatusId: number) => unarchiveTask(db, id, targetStatusId));
   ipcMain.handle('report:Generate', async (_e, kind: PeriodKind, custom: { from: string; to: string } | null) => {
     const llm = {

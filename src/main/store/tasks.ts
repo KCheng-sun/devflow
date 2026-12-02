@@ -165,6 +165,24 @@ export function listArchived(db: DatabaseSync): Task[] {
   return rows.map(rowToTask);
 }
 
+/** 归档列表分页（最近归档在前） */
+export function listArchivedPage(db: DatabaseSync, offset: number, limit: number): { tasks: Task[]; total: number } {
+  const total = (db.prepare('SELECT COUNT(*) AS c FROM tasks WHERE archived_at IS NOT NULL').get() as { c: number }).c;
+  const rows = db
+    .prepare('SELECT * FROM tasks WHERE archived_at IS NOT NULL ORDER BY archived_at DESC, id DESC LIMIT ? OFFSET ?')
+    .all(limit, offset) as unknown as TaskRow[];
+  return { tasks: rows.map(rowToTask), total };
+}
+
+/** 按状态分页取任务（position 升序），附总数 */
+export function listTasksByStatus(db: DatabaseSync, statusId: number, offset: number, limit: number): { tasks: Task[]; total: number } {
+  const total = (db.prepare('SELECT COUNT(*) AS c FROM tasks WHERE status_id = ? AND archived_at IS NULL').get(statusId) as { c: number }).c;
+  const rows = db
+    .prepare('SELECT * FROM tasks WHERE status_id = ? AND archived_at IS NULL ORDER BY position, id LIMIT ? OFFSET ?')
+    .all(statusId, limit, offset) as unknown as TaskRow[];
+  return { tasks: rows.map(rowToTask), total };
+}
+
 /** 恢复：可选任意状态（不走流转校验），列尾落位；回完成态保留完成时间 */
 export function unarchiveTask(db: DatabaseSync, id: number, targetStatusId: number): Task {
   const target = db.prepare('SELECT * FROM statuses WHERE id = ?').get(targetStatusId) as

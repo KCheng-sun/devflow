@@ -26,17 +26,26 @@ let dragTaskAllowed: number[] = []; // 被拖任务当前状态的 allowed_next
 
 export function renderBoard(
   container: HTMLElement,
-  state: { tasks: Task[]; statuses: Status[]; leadMinutes: number },
+  state: { tasks: Task[]; statuses: Status[]; leadMinutes: number; totals: Map<number, number> },
   onEdit: (task: Task) => void,
   onMove: (taskId: number, targetStatusId: number) => void,
   onReorder: (statusId: number, orderedIds: number[]) => void,
   onSetProgress: (taskId: number, progress: number) => void,
   onArchive: (ids: number[]) => void,
+  onFetchMore: (statusId: number) => void,
 ): void {
+  // 重渲染前记录各列滚动位置，渲染后恢复（分页追加/刷新不跳顶）
+  const prevScroll = new Map<number, number>();
+  container.querySelectorAll<HTMLElement>('.column').forEach((col) => {
+    const cards = col.querySelector<HTMLElement>('.cards');
+    if (cards && col.dataset.statusId) prevScroll.set(Number(col.dataset.statusId), cards.scrollTop);
+  });
   container.replaceChildren();
   for (const { status, tasks } of groupTasks(state.tasks, state.statuses)) {
     const col = document.createElement('div');
     col.className = 'column' + (status.is_done ? ' column-done' : '');
+    col.dataset.statusId = String(status.id);
+    const total = state.totals.get(status.id) ?? tasks.length;
 
     // 拖拽目标列：合法流转目标或原列（原列内 = 手工重排）
     const isDropTarget = () =>
@@ -77,7 +86,7 @@ export function renderBoard(
       head.appendChild(dot);
     }
     const title = document.createElement('span');
-    title.textContent = `${status.name} (${tasks.length})`;
+    title.textContent = `${status.name} (${total})`;
     head.appendChild(title);
     if (status.is_done && tasks.length > 0) {
       const archiveAll = document.createElement('button');
@@ -94,6 +103,17 @@ export function renderBoard(
     cards.className = 'cards';
     autoHideScrollbar(cards);
     col.appendChild(cards);
+
+    // 分页：未加载满时滚动触底自动取下一页
+    if (total > tasks.length) {
+      cards.addEventListener(
+        'scroll',
+        () => {
+          if (cards.scrollTop + cards.clientHeight > cards.scrollHeight - 60) onFetchMore(status.id);
+        },
+        { passive: true },
+      );
+    }
 
     for (const t of tasks) {
       const card = document.createElement('div');
@@ -236,5 +256,11 @@ export function renderBoard(
       cards.appendChild(card);
     }
     container.appendChild(col);
+  }
+  // 恢复各列滚动位置
+  for (const col of container.querySelectorAll<HTMLElement>('.column')) {
+    const sid = Number(col.dataset.statusId);
+    const cards = col.querySelector<HTMLElement>('.cards');
+    if (cards && prevScroll.has(sid)) cards.scrollTop = prevScroll.get(sid)!;
   }
 }
