@@ -189,7 +189,7 @@ button.danger { color: var(--red); border-color: var(--red); }
 .progress-track {
   position: relative;
   flex: 1 1 0;
-  height: 8px;
+  height: 6px;
   border-radius: 99px;
   background: #e5e7eb;
   overflow: hidden;
