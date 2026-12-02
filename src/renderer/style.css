@@ -239,6 +239,8 @@ button.danger { color: var(--red); border-color: var(--red); }
   width: 440px;
   max-height: 90vh;
   overflow-y: auto;
+  display: flex;
+  flex-direction: column; /* 按钮区可贴底 */
   animation: modal-in .18s cubic-bezier(0.2, 0.8, 0.3, 1);
 }
 .modal-overlay.closing .modal { animation: modal-out .12s ease-in forwards; }
@@ -290,8 +292,8 @@ button.danger { color: var(--red); border-color: var(--red); }
   display: flex;
   gap: 8px;
   justify-content: flex-end;
-  border-top: 1px solid var(--border); /* 按钮区与内容之间的分隔线 */
-  margin-top: 14px;
+  margin-top: auto; /* 弹窗有富余高度时按钮贴底对齐 */
+  border-top: 1px solid var(--border);
   padding-top: 12px;
 }
 
