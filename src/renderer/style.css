@@ -372,6 +372,33 @@ button.danger {
   }
 }
 
+/* 任务弹窗：datetime-local 空值提示 + 聚焦动效 */
+.dt-wrap {
+  position: relative;
+  display: inline-block;
+}
+.dt-wrap input[type='datetime-local'] {
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.dt-wrap input[type='datetime-local']:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+.dt-empty {
+  color: transparent; /* 藏掉原生 年/月/日 --:-- 灰色分段 */
+}
+.dt-hint {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  font-size: 12px;
+  pointer-events: none;
+}
+
 .modal {
   background: #fff;
   border-radius: 10px;

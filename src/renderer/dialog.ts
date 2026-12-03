@@ -49,6 +49,25 @@ export async function openTaskDialog(
     modal.appendChild(l);
   };
 
+  // datetime-local 空值时藏掉原生灰色分段占位（设透明），浮层显示提示文字
+  const dtField = (input: HTMLInputElement): HTMLElement => {
+    const wrap = document.createElement('span');
+    wrap.className = 'dt-wrap';
+    const hint = document.createElement('span');
+    hint.className = 'dt-hint';
+    hint.textContent = '未设置，点击选择';
+    const sync = () => {
+      const empty = !input.value;
+      hint.hidden = !empty;
+      input.classList.toggle('dt-empty', empty);
+    };
+    input.addEventListener('input', sync);
+    input.addEventListener('change', sync);
+    sync();
+    wrap.append(input, hint);
+    return wrap;
+  };
+
   const title = document.createElement('input');
   title.type = 'text';
   title.value = task?.title ?? '';
@@ -104,12 +123,12 @@ export async function openTaskDialog(
   const start = document.createElement('input');
   start.type = 'datetime-local';
   start.value = toLocalInput(task?.start_at ?? null);
-  addField('开始时间（可选）', start);
+  addField('开始时间（可选）', dtField(start));
 
   const due = document.createElement('input');
   due.type = 'datetime-local';
   due.value = toLocalInput(task?.due_at ?? null);
-  addField('截止时间（可选，设置后启用提醒）', due);
+  addField('截止时间（可选，设置后启用提醒）', dtField(due));
 
   const close = () => closeWithFade(overlay);
 
