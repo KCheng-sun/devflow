@@ -94,6 +94,7 @@ async function reloadAll(): Promise<void> {
 /** 看板数据（含服务端设置） */
 async function refresh(): Promise<void> {
   if (!project) {
+    setOffline(false); // 空态也代表连接正常，别让旧横幅卡住
     renderEmptyState();
     return;
   }
@@ -110,11 +111,12 @@ async function refresh(): Promise<void> {
     boardState = { tasks, statuses, leadMinutes: Number(lead) || 1440, totals };
     rerender();
   } catch (e) {
-    setOffline(true);
-    // 项目被删/被移出：回到选择态（下次 projectsList 会发现）
+    // 项目被删/被移出：回到选择态（下次 projectsList 会发现），不算断网
     if (e instanceof Error && e.message.includes('项目不存在')) {
       await selectProject(null);
+      return;
     }
+    setOffline(true);
   }
 }
 
