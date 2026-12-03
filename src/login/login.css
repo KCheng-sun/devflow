@@ -5,6 +5,7 @@ body {
   margin: 0;
   height: 100vh;
   display: flex;
+  align-items: center;
   justify-content: center;
   overflow: hidden;
   background: linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
@@ -140,9 +141,9 @@ body {
   text-decoration: underline;
 }
 
-/* 服务器地址：沉底弱化，需要时才注意到 */
+/* 服务器地址：跟在表单后弱化展示（整块垂直居中，不再吊底） */
 .login-server {
-  margin-top: auto;
+  margin-top: 8px;
   display: flex;
   flex-direction: column;
   gap: 5px;
