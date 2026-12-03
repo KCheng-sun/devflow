@@ -156,16 +156,17 @@ if (started) {
       }
     };
 
-    /** 登出/会话失效：拆主窗与托盘，回登录窗 */
+    /** 登出/会话失效：拆主窗与托盘，回登录窗。
+     * 登录窗先建：destroy 掉最后一个窗口会同步触发 window-all-closed → quit */
     const exitApp = () => {
       stopTicker?.();
       stopTicker = null;
       destroyTray();
+      if (!loginWindow) createLoginWindow();
       if (mainWindow) {
         mainWindow.destroy(); // 绕过 hide-on-close
         mainWindow = null;
       }
-      if (!loginWindow) createLoginWindow();
     };
 
     app.whenReady().then(async () => {
