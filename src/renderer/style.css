@@ -864,3 +864,8 @@ body.offline main {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
 }
+
+/* 设置弹窗：退出登录推到最左，与 取消/保存 分开 */
+.modal-buttons .logout-btn {
+  margin-right: auto;
+}
