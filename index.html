@@ -8,24 +8,25 @@
     <header>
       <img class="app-logo" src="/src/icons/devflow.svg" alt="DevFlow" />
       <span class="app-title">DevFlow</span>
-      <button id="project-trigger" type="button" title="切换项目 / 项目操作">
-        <span id="project-trigger-name">选择项目</span
-        ><span class="chev">▾</span>
-      </button>
-      <div id="project-menu" hidden>
-        <div id="project-list"></div>
-        <div class="pm-sep"></div>
-        <button type="button" id="pm-create">＋ 新建项目</button>
-        <button type="button" id="pm-join">🔗 加入项目</button>
-        <button type="button" id="pm-rename" hidden>✏️ 改名</button>
-        <button type="button" id="pm-delete" hidden>🗑 删除项目</button>
-        <div class="pm-sep"></div>
+      <div class="menu-anchor">
+        <button id="project-trigger" type="button" title="切换项目 / 项目操作">
+          <span id="project-trigger-name">选择项目</span
+          ><span class="chev">▾</span>
+        </button>
+        <div id="project-menu" hidden>
+          <div id="project-list"></div>
+          <div class="pm-sep"></div>
+          <button type="button" id="pm-create">＋ 新建项目</button>
+          <button type="button" id="pm-join">🔗 加入项目</button>
+          <button type="button" id="pm-rename" hidden>✏️ 改名</button>
+          <button type="button" id="pm-delete" hidden>🗑 删除项目</button>
+          <div class="pm-sep"></div>
           <button type="button" id="pm-switch">👤 切换账号</button>
           <button type="button" id="pm-logout">↩ 退出登录</button>
         </div>
       </div>
       <label id="scope-toggle" title="只显示指派给我的任务" hidden>
-        <input type="checkbox" id="scope-mine" /> 仅看自己
+        <input type="checkbox" id="scope-mine" />仅看自己
       </label>
       <span class="spacer"></span>
       <button id="new-task" title="新建任务">＋</button>
