@@ -12,7 +12,7 @@ export interface LocalConfig {
   llm?: Record<string, string>;
 }
 
-const DEFAULT_SERVER_URL = 'http://localhost:8080';
+const DEFAULT_SERVER_URL = 'http://101.201.115.151:8080';
 
 let dir = ''; // initPersistence 前为空（测试注入临时目录）
 let safe: Pick<
