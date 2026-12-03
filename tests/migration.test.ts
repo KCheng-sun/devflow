@@ -1,7 +1,7 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DatabaseSync } from 'node:sqlite';
 import { migrateV1Data } from '../src/main/migration';
 import type { ApiClient } from '../src/main/net/client';
@@ -37,7 +37,10 @@ function seedV1Db(dir: string): string {
   ins.run('任务A', '详情', 1, 1, 30, null, '2026-12-05T10:00:00Z');
   ins.run('任务B', '', 1, 2, 0, null, null);
   ins.run('已归档的旧任务', '', 1, 3, 0, null, null); // 归档任务不搬
-  db.prepare('UPDATE tasks SET archived_at = ? WHERE title = ?').run('2026-12-01T00:00:00Z', '已归档的旧任务');
+  db.prepare('UPDATE tasks SET archived_at = ? WHERE title = ?').run(
+    '2026-12-01T00:00:00Z',
+    '已归档的旧任务',
+  );
   db.close();
   return path.join(dir, 'devflow.db');
 }
@@ -46,7 +49,9 @@ function seedV1Db(dir: string): string {
 function fakeClient(over: Partial<Record<string, unknown>> = {}) {
   const calls: Array<{ m: string; args: unknown[] }> = [];
   let statusSeq = 100;
-  const wrap = <T extends Record<string, (...a: never[]) => unknown>>(obj: T): T =>
+  const wrap = <T extends Record<string, (...a: never[]) => unknown>>(
+    obj: T,
+  ): T =>
     Object.fromEntries(
       Object.entries(obj).map(([k, fn]) => [
         k,
@@ -58,7 +63,10 @@ function fakeClient(over: Partial<Record<string, unknown>> = {}) {
     ) as T;
   const client = wrap({
     createProject: (name: string) => ({ id: 7, name, role: 'owner' }),
-    saveStatuses: (_pid: number, input: Array<{ key: string; name: string; allowed_next: string[] }>) => {
+    saveStatuses: (
+      _pid: number,
+      input: Array<{ key: string; name: string; allowed_next: string[] }>,
+    ) => {
       statusSeq += 10;
       return input.map((it, i) => ({
         id: statusSeq + i,
@@ -70,8 +78,11 @@ function fakeClient(over: Partial<Record<string, unknown>> = {}) {
         allowed_next: it.allowed_next,
       }));
     },
-    createTask: (_pid: number, input: { title: string }) => ({ id: input.title.length, ...input }),
-    setProgress: (id: number, p: number) => ({ id, progress: p }),
+    createTask: (_pid: number, input: { title: string }) => ({
+      id: input.title.length,
+      ...input,
+    }),
+    setProgress: (_id: number, p: number) => ({ progress: p }),
     deleteProject: (id: number) => {
       if (over.deleted === false) throw new Error('项目不存在');
       return undefined;
@@ -86,7 +97,11 @@ beforeEach(() => {
   // config 写进临时目录，别污染仓库根
   cfgDir = freshDir();
   initPersistence(cfgDir, undefined); // 测试：明文兜底
-  writeConfig({ migrated: undefined, pendingMigrationProject: undefined, lastProjectId: undefined });
+  writeConfig({
+    migrated: undefined,
+    pendingMigrationProject: undefined,
+    lastProjectId: undefined,
+  });
 });
 afterEach(() => {
   if (cfgDir) cleanup(cfgDir);
@@ -106,9 +121,13 @@ describe('migrateV1Data', () => {
       expect.objectContaining({ key: 'v1', allowed_next: ['v2'] }),
       expect.objectContaining({ key: 'v2', allowed_next: [] }),
     ]);
-    const created = calls.filter((c) => c.m === 'createTask').map((c) => (c.args[1] as { title: string }).title);
+    const created = calls
+      .filter((c) => c.m === 'createTask')
+      .map((c) => (c.args[1] as { title: string }).title);
     expect(created).toEqual(['任务A', '任务B']);
-    expect(calls.filter((c) => c.m === 'setProgress')).toEqual([{ m: 'setProgress', args: [3, 30] }]);
+    expect(calls.filter((c) => c.m === 'setProgress')).toEqual([
+      { m: 'setProgress', args: [3, 30] },
+    ]);
     const { readConfig } = await import('../src/main/net/config');
     expect(readConfig().migrated).toBe(true);
     expect(readConfig().lastProjectId).toBe(7);

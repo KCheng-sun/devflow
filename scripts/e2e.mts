@@ -15,7 +15,6 @@ const B = `bob${stamp}`;
 const mailA = `${A}@test.dev`;
 const mailB = `${B}@test.dev`;
 
-
 const main = async () => {
   const pre = new ApiClient(BASE);
   // 1. 注册（A 无邀请）
@@ -82,15 +81,22 @@ const main = async () => {
   const tokenStr = inv.url.slice(inv.url.lastIndexOf('/') + 1);
   const preB = new ApiClient(BASE);
   await preB.register(B, mailB, 'passw0rd123', tokenStr);
-  const logsB = execSync('docker logs devflow-server-devflow-server-1 2>&1', { encoding: 'utf8' });
-  const codesB = [...logsB.matchAll(/verify\/([a-zA-Z0-9]+)/g)].map((m) => m[1]);
+  const logsB = execSync('docker logs devflow-server-devflow-server-1 2>&1', {
+    encoding: 'utf8',
+  });
+  const codesB = [...logsB.matchAll(/verify\/([a-zA-Z0-9]+)/g)].map(
+    (m) => m[1],
+  );
   const codeB = codesB[codesB.length - 1];
   await fetch(`${BASE}/verify/${codeB}`);
   const { token: tokenB } = await preB.login(mailB, 'passw0rd123');
   const cB = new ApiClient(BASE);
   cB.setToken(tokenB);
   const listB = await cB.listProjects();
-  assert.ok(listB.some((x) => x.id === p.id), 'B 应已入组');
+  assert.ok(
+    listB.some((x) => x.id === p.id),
+    'B 应已入组',
+  );
   const members = await c.listMembers(p.id);
   assert.equal(members.length, 2);
   console.log('✓ 邀请 → 注册即入组 + 成员列表');
@@ -102,7 +108,9 @@ const main = async () => {
   console.log('✓ member scope=all 服务端强制 mine');
 
   // 10. 提醒（due 刚设过又清了 → 再设一个未来的）
-  await c.patchTask(t.id, { due_at: new Date(Date.now() + 30 * 60_000).toISOString() });
+  await c.patchTask(t.id, {
+    due_at: new Date(Date.now() + 30 * 60_000).toISOString(),
+  });
   const my = await c.myTasks();
   const mine = my.find((m) => m.task.id === t.id);
   assert.ok(mine, 'myTasks 应含该任务');
@@ -112,7 +120,11 @@ const main = async () => {
   console.log('✓ myTasks + ackReminder');
 
   // 11. 事件 + 汇报数据
-  const events = await c.listEvents(p.id, '2000-01-01T00:00:00Z', '2100-01-01T00:00:00Z');
+  const events = await c.listEvents(
+    p.id,
+    '2000-01-01T00:00:00Z',
+    '2100-01-01T00:00:00Z',
+  );
   assert.ok(events.some((e) => e.type === 'moved'));
   console.log(`✓ 事件流（${events.length} 条）`);
 
