@@ -1,6 +1,7 @@
 import type { Member } from '../shared/api-types';
 import { api } from './api';
 import { closeWithFade } from './anim';
+import { confirmText } from './prompt';
 
 const ROLE_LABEL: Record<string, string> = {
   owner: '创建者',
@@ -77,7 +78,8 @@ export async function openMembersDialog(): Promise<void> {
       remove.className = 'danger';
       remove.textContent = '移除';
       remove.addEventListener('click', async () => {
-        if (!confirm(`把 ${m.username} 移出项目？`)) return;
+        if (!(await confirmText(`把 ${m.username} 移出项目？`, '移除', true)))
+          return;
         try {
           await api.membersRemove(m.user_id);
           row.remove();

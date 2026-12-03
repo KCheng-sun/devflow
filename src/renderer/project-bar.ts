@@ -1,7 +1,7 @@
 import type { Project } from '../shared/api-types';
 import { api } from './api';
 import type { CurrentProject } from './api';
-import { promptText } from './prompt';
+import { confirmText, promptText } from './prompt';
 
 /** 左上角项目下拉的 DOM 锚点（index.html 里的 id） */
 export interface ProjectMenuElements {
@@ -95,9 +95,11 @@ export async function handleDelete(
 ): Promise<void> {
   if (!current) return;
   if (
-    !confirm(
+    !(await confirmText(
       `删除项目「${current.name}」？全体成员的任务都会一起删除，不可恢复。`,
-    )
+      '删除',
+      true,
+    ))
   )
     return;
   try {

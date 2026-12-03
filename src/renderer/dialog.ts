@@ -1,6 +1,7 @@
 import type { Status, Task, TaskPatch } from '../shared/api-types';
 import { api } from './api';
 import { closeWithFade } from './anim';
+import { confirmText } from './prompt';
 import { autoHideScrollbar } from './scrollbar';
 
 /** datetime-local 需要 'YYYY-MM-DDTHH:mm' 的本地时间字符串 */
@@ -147,7 +148,8 @@ export async function openTaskDialog(
     del.className = 'danger';
     del.textContent = '删除';
     del.addEventListener('click', async () => {
-      if (!confirm(`删除任务「${task.title}」？`)) return;
+      if (!(await confirmText(`删除任务「${task.title}」？`, '删除', true)))
+        return;
       try {
         await api.tasksDelete(task.id);
         close();
