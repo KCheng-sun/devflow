@@ -15,6 +15,9 @@ if (started) {
   // Windows toast 通知必需；开发实例用独立 AUMID，避免被开始菜单里旧安装版快捷方式的图标占据任务栏
   app.setAppUserModelId(app.isPackaged ? 'com.devflow.app' : 'com.devflow.app.dev');
 
+  // 看板是静态 UI，用不上 GPU 合成；关闭后 GPU 进程从 ~85MB 降到 20MB 量级（需在 ready 前调用）
+  app.disableHardwareAcceleration();
+
   // 单实例锁：二次启动不再起新实例，而是唤起已有窗口
   const gotLock = app.requestSingleInstanceLock();
   if (!gotLock) {
