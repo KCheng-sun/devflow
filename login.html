@@ -1,0 +1,76 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <title>DevFlow 登录</title>
+  </head>
+  <body>
+    <div class="login-card">
+      <img class="login-logo" src="/src/icons/devflow.svg" alt="DevFlow" />
+      <div class="login-tabs">
+        <button id="tab-login" class="active">登录</button>
+        <button id="tab-register">注册</button>
+      </div>
+      <div id="error" class="login-error" hidden></div>
+      <form id="login-form" class="login-form">
+        <label
+          >账号<input
+            id="login-account"
+            type="text"
+            autocomplete="username"
+            required
+        /></label>
+        <label
+          >密码<input
+            id="login-password"
+            type="password"
+            autocomplete="current-password"
+            required
+        /></label>
+        <button type="submit" class="login-submit">登录</button>
+      </form>
+      <form id="register-form" class="login-form" hidden>
+        <label
+          >用户名<input
+            id="reg-username"
+            type="text"
+            autocomplete="username"
+            required
+        /></label>
+        <label
+          >邮箱<input id="reg-email" type="email" autocomplete="email" required
+        /></label>
+        <label
+          >密码<input
+            id="reg-password"
+            type="password"
+            autocomplete="new-password"
+            minlength="8"
+            required
+        /></label>
+        <label
+          >邀请码（可选）<input
+            id="reg-invite"
+            type="text"
+            placeholder="粘贴邀请链接或邀请码"
+        /></label>
+        <button type="submit" class="login-submit">注册</button>
+      </form>
+      <div id="register-done" class="login-form" hidden>
+        <p>验证邮件已发送，请到邮箱点击验证链接，然后回来登录。</p>
+        <p>
+          没收到？<button id="resend" type="button" class="login-link">
+            重发验证邮件
+          </button>
+        </p>
+        <button id="back-login" type="button" class="login-submit">
+          返回登录
+        </button>
+      </div>
+      <label class="login-server"
+        >服务器地址<input id="server-url" type="url" spellcheck="false"
+      /></label>
+    </div>
+    <script type="module" src="/src/login.ts"></script>
+  </body>
+</html>

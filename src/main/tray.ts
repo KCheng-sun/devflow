@@ -1,14 +1,22 @@
-import { app, BrowserWindow, Menu, Tray, nativeImage, type NativeImage } from 'electron';
+import {
+  app,
+  BrowserWindow,
+  Menu,
+  Tray,
+  nativeImage,
+  type NativeImage,
+} from 'electron';
 
 import { ICON_PNG_B64 } from './icon-data';
 
-const appIcon = nativeImage.createFromBuffer(Buffer.from(ICON_PNG_B64, 'base64'));
+const appIcon = nativeImage.createFromBuffer(
+  Buffer.from(ICON_PNG_B64, 'base64'),
+);
 
 /** 应用图标（256 logo），弹窗/窗口与托盘（缩至 16）共用 */
 export function makeAppIcon(): NativeImage {
   return appIcon;
 }
-
 
 let tray: Tray | null = null;
 
@@ -35,6 +43,12 @@ function showMain(win: BrowserWindow | null): void {
 
 export function updateTrayTooltip(overdue: number): void {
   tray?.setToolTip(overdue > 0 ? `DevFlow 逾期 ${overdue}` : 'DevFlow');
+}
+
+/** 登出/会话失效时移除托盘（重新登录时重建） */
+export function destroyTray(): void {
+  tray?.destroy();
+  tray = null;
 }
 
 /** 关窗=隐藏；托盘退出时才真正退出 */
