@@ -846,3 +846,21 @@ body.offline main {
   border-radius: 4px;
   max-width: 100%;
 }
+
+/* DOM 版 prompt 弹窗 */
+.prompt-modal {
+  width: 340px;
+}
+.prompt-modal input {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 14px;
+  font-family: inherit;
+}
+.prompt-modal input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}

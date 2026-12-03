@@ -1,5 +1,6 @@
 import type { Project } from '../shared/api-types';
 import { api } from './api';
+import { promptText } from './prompt';
 import type { CurrentProject } from './api';
 
 /** 项目下拉（含操作项：新建/加入/改名/删除）。onChange 只在选择了真实项目时回调。 */
@@ -74,7 +75,7 @@ export function buildProjectSelect(
 }
 
 export async function handleCreate(): Promise<void> {
-  const name = prompt('新项目名称？');
+  const name = await promptText('新项目名称');
   if (!name) return;
   try {
     const p = await api.projectsCreate(name.trim());
@@ -86,10 +87,10 @@ export async function handleCreate(): Promise<void> {
 }
 
 export async function handleJoin(): Promise<void> {
-  const input = prompt('粘贴队友发给你的邀请链接或邀请码：');
+  const input = await promptText('加入项目', '', '粘贴邀请链接或邀请码');
   if (!input) return;
   try {
-    await api.joinProject(input.trim());
+    await api.joinProject(input);
     await reloadAll();
   } catch (e) {
     alert(e instanceof Error ? e.message : String(e));
@@ -98,7 +99,7 @@ export async function handleJoin(): Promise<void> {
 
 async function handleRename(current: CurrentProject | null): Promise<void> {
   if (!current) return;
-  const name = prompt('项目新名称？', current.name);
+  const name = await promptText('项目新名称', current.name);
   if (!name) return;
   try {
     await api.projectsRename(name.trim());
