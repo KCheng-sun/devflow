@@ -56,6 +56,21 @@ export function mountLoginView(api: LoginViewApi): void {
   const serverUrl = () =>
     serverInput.value.trim() === '' ? undefined : serverInput.value.trim();
 
+  // 服务器地址：右上角 ⚙ 弹出，点外部关闭，确认收起
+  const serverPop = $('server-pop');
+  $('server-btn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    serverPop.hidden = !serverPop.hidden;
+  });
+  $('server-ok').addEventListener('click', () => {
+    serverPop.hidden = true;
+    clearError();
+  });
+  serverPop.addEventListener('click', (e) => e.stopPropagation());
+  document.addEventListener('click', () => {
+    serverPop.hidden = true;
+  });
+
   loginForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     clearError();

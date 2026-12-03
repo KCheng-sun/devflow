@@ -141,31 +141,76 @@ body {
   text-decoration: underline;
 }
 
-/* 服务器地址：跟在表单后弱化展示（整块垂直居中，不再吊底） */
-.login-server {
-  margin-top: 8px;
+/* 服务器地址：右上角 ⚙ 弹层 */
+.server-btn {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #9aa3b2;
+  font-size: 16px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.server-btn:hover {
+  background: rgba(148, 163, 184, 0.18);
+  color: #4b5563;
+}
+
+.server-pop {
+  position: fixed;
+  top: 50px;
+  right: 12px;
+  width: 260px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: #fff;
+  border: 1px solid #e5e9ef;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+}
+
+.server-pop label {
   display: flex;
   flex-direction: column;
   gap: 5px;
   font-size: 12px;
   color: #9aa3b2;
-  border-top: 1px solid #e5e9ef;
-  padding-top: 14px;
 }
 
-.login-server input {
+.server-pop input {
   padding: 8px 10px;
   border: 1px solid #e2e7ee;
   border-radius: 8px;
   font-size: 13px;
-  color: #6b7280;
-  background: rgba(255, 255, 255, 0.6);
+  color: #374151;
 }
 
-.login-server input:focus {
+.server-pop input:focus {
   outline: none;
-  border-color: #93c5fd;
-  background: #fff;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.server-pop button {
+  padding: 8px;
+  border: none;
+  border-radius: 8px;
+  background: #2563eb;
+  color: #fff;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.server-pop button:hover {
+  background: #1d4ed8;
 }
 
 /* id/class 的 display 会盖掉 hidden 属性的 UA 样式，统一压回来 */

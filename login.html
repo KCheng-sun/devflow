@@ -5,6 +5,17 @@
     <title>DevFlow 登录</title>
   </head>
   <body>
+    <button id="server-btn" class="server-btn" type="button" title="服务器地址">⚙</button>
+    <div id="server-pop" class="server-pop" hidden>
+      <label
+        >服务器地址<input
+          id="server-url"
+          type="url"
+          spellcheck="false"
+          placeholder="http://localhost:8080"
+      /></label>
+      <button id="server-ok" type="button">确定</button>
+    </div>
     <div class="login-card">
       <img class="login-logo" src="/src/icons/devflow.svg" alt="DevFlow" />
       <div class="login-brand">DevFlow</div>
@@ -68,9 +79,6 @@
           返回登录
         </button>
       </div>
-      <label class="login-server"
-        >服务器地址<input id="server-url" type="url" spellcheck="false"
-      /></label>
     </div>
     <script type="module" src="/src/login.ts"></script>
   </body>
