@@ -73,14 +73,19 @@ export function buildProjectSelect(
   };
 }
 
-async function handleCreate(): Promise<void> {
+export async function handleCreate(): Promise<void> {
   const name = prompt('新项目名称？');
   if (!name) return;
-  await api.projectsCreate(name.trim());
-  await reloadAll();
+  try {
+    const p = await api.projectsCreate(name.trim());
+    await api.projectsSelect(p.id); // 建完即选中
+    await reloadAll();
+  } catch (e) {
+    alert(e instanceof Error ? e.message : String(e));
+  }
 }
 
-async function handleJoin(): Promise<void> {
+export async function handleJoin(): Promise<void> {
   const input = prompt('粘贴队友发给你的邀请链接或邀请码：');
   if (!input) return;
   try {

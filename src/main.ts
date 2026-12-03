@@ -19,6 +19,14 @@ let mainWindow: BrowserWindow | null = null;
 let loginWindow: BrowserWindow | null = null;
 let stopTicker: (() => void) | null = null;
 
+// 未捕获异常兜底：forge 吞掉部分输出，这里保证可见
+process.on('unhandledRejection', (e) => console.error('[unhandledRejection]', e));
+process.on('uncaughtException', (e) => console.error('[uncaughtException]', e));
+
+// 未捕获异常兑底：forge 会吞掉部分输出，这里保证可见
+process.on('unhandledRejection', (e) => console.error('[unhandledRejection]', e));
+process.on('uncaughtException', (e) => console.error('[uncaughtException]', e));
+
 // Handle creating/removing shortcuts on Windows when installing/uninstalling.
 if (started) {
   app.quit();
@@ -105,26 +113,35 @@ if (started) {
     };
 
     /** 已登录态：v1 迁移（如有）→ 恢复项目 → 主窗 + 托盘 + 提醒 */
+    /** 已登录态：v1 迁移（如有）→ 恢复项目 → 主窗 + 托盘 + 提醒 → 最后关登录窗。
+     * 登录窗必须最后关：异步迁移期间若 0 窗口，window-all-closed 会直接退出应用 */
     const enterApp = async () => {
-      if (loginWindow) {
-        loginWindow.destroy();
-        loginWindow = null;
-      }
       if (!mainWindow) {
         // v1 本地库一次性迁移（失败不阻塞进应用，下次登录重试）
         await migrateV1Data(client, app.getPath('userData')).catch((e) =>
           console.error('migration failed', e),
         );
-        // 恢复上次项目；离线/被移出则渲染层落到选择空态
-        await projectCtx
-          .select(readConfig().lastProjectId ?? null)
-          .catch(() => {});
+        // 恢复上次项目；无记录/已失效则默认选第一个；离线/被移出则渲染层落到选择空态
+        let target = readConfig().lastProjectId ?? null;
+        try {
+          const list = await client.listProjects();
+          if (target == null || !list.some((p) => p.id === target)) {
+            target = list[0]?.id ?? null;
+          }
+        } catch {
+          // 离线：保持 last 或 null，渲染层显示断网横幅
+        }
+        await projectCtx.select(target).catch(() => {});
         createMainWindow();
         createTray(() => mainWindow);
         stopTicker?.();
         stopTicker = startTicker(client, () => mainWindow, updateTrayTooltip);
       } else {
         mainWindow.show();
+      }
+      if (loginWindow) {
+        loginWindow.destroy();
+        loginWindow = null;
       }
     };
 

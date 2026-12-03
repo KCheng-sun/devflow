@@ -6,7 +6,7 @@ import { openReportDialog } from './renderer/report-dialog';
 import { autoHideScrollbar } from './renderer/scrollbar';
 import { openTaskDialog } from './renderer/dialog';
 import { openSettingsDialog } from './renderer/settings-dialog';
-import { buildProjectSelect, setReloadAll } from './renderer/project-bar';
+import { buildProjectSelect, handleCreate, handleJoin, setReloadAll } from './renderer/project-bar';
 import { openMembersDialog } from './renderer/members-dialog';
 import type { Project, Status, Task } from './shared/api-types';
 import type { CurrentProject } from './renderer/api';
@@ -53,6 +53,7 @@ function syncHeader(): void {
   );
   scopeMine.checked = scope === 'mine';
   (document.getElementById('open-members') as HTMLElement).hidden = !project;
+  projectSelect.hidden = !project; // 无选中项目藏下拉，主区给入口
   buildProjectSelect(projectSelect, projects, project, (p) => {
     void selectProject(p.id);
   });
@@ -117,12 +118,43 @@ function renderEmptyState(): void {
   boardEl.replaceChildren();
   const empty = document.createElement('div');
   empty.className = 'empty-state';
-  if (projects.length === 0) {
-    empty.textContent =
-      '还没有项目：点左上角下拉里的「＋ 新建项目…」开始，或用「🔗 加入项目…」加入队友的项目';
-  } else {
-    empty.textContent = '从左上角选择一个项目';
+
+  const box = document.createElement('div');
+  box.className = 'empty-box';
+  const title = document.createElement('div');
+  title.className = 'empty-title';
+  title.textContent = projects.length > 0 ? '选择一个项目' : '还没有项目';
+  box.appendChild(title);
+
+  if (projects.length > 0) {
+    const chips = document.createElement('div');
+    chips.className = 'empty-projects';
+    for (const p of projects) {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'empty-project-chip';
+      chip.textContent = p.name;
+      chip.addEventListener('click', () => void selectProject(p.id));
+      chips.appendChild(chip);
+    }
+    box.appendChild(chips);
   }
+
+  const actions = document.createElement('div');
+  actions.className = 'empty-actions';
+  const create = document.createElement('button');
+  create.type = 'button';
+  create.className = 'primary';
+  create.textContent = '＋ 新建项目';
+  create.addEventListener('click', () => void handleCreate());
+  const join = document.createElement('button');
+  join.type = 'button';
+  join.textContent = '🔗 加入项目';
+  join.addEventListener('click', () => void handleJoin());
+  actions.append(create, join);
+  box.appendChild(actions);
+
+  empty.appendChild(box);
   boardEl.appendChild(empty);
 }
 

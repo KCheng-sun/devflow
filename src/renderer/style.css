@@ -732,15 +732,54 @@ button.danger {
   border-radius: 8px;
 }
 
+/* 空态：铺满看板区域（flex:1 撑满行向容器），内容居中 */
 .empty-state {
-  height: 100%;
+  flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
   color: var(--muted);
+}
+
+.empty-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 36px 44px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.empty-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.empty-projects {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 420px;
+}
+
+.empty-project-chip {
+  padding: 7px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+}
+
+.empty-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.empty-actions button {
+  padding: 9px 18px;
   font-size: 14px;
-  padding: 24px;
-  text-align: center;
 }
 
 #offline-banner {
