@@ -1,4 +1,4 @@
-import type { Status, Task } from '../shared/api-types';
+import type { Status, Task, TaskPatch } from '../shared/api-types';
 import { api } from './api';
 import { closeWithFade } from './anim';
 import { autoHideScrollbar } from './scrollbar';
@@ -71,35 +71,34 @@ export async function openTaskDialog(
   }
   addField('状态', select);
 
-  // v2：新建任务必须指派（服务端必填）。管理员可挑人；普通成员固定指派给自己
-  if (!task) {
-    try {
-      const [me, members] = await Promise.all([
-        api.authGetMe(),
-        api.membersList(),
-      ]);
-      const myRole = me
-        ? (members.find((m) => m.user_id === me.id)?.role ?? 'member')
-        : 'member';
-      if (myRole === 'owner' || myRole === 'admin') {
-        const who = document.createElement('select');
-        for (const m of [...members].sort((a, b) =>
-          a.username.localeCompare(b.username),
-        )) {
-          const opt = document.createElement('option');
-          opt.value = String(m.user_id);
-          opt.textContent = m.username;
-          opt.selected = me != null && m.user_id === me.id;
-          who.appendChild(opt);
-        }
-        addField('指派给', who);
-        (
-          modal as HTMLElement & { _assigneeSelect?: HTMLSelectElement }
-        )._assigneeSelect = who;
+  // v2：指派人（新建必填；编辑仅管理员可改）。普通成员新建固定指派给自己
+  try {
+    const [me, members] = await Promise.all([
+      api.authGetMe(),
+      api.membersList(),
+    ]);
+    const myRole = me
+      ? (members.find((m) => m.user_id === me.id)?.role ?? 'member')
+      : 'member';
+    if (myRole === 'owner' || myRole === 'admin') {
+      const who = document.createElement('select');
+      const preselect = task ? task.assignee_id : me?.id;
+      for (const m of [...members].sort((a, b) =>
+        a.username.localeCompare(b.username),
+      )) {
+        const opt = document.createElement('option');
+        opt.value = String(m.user_id);
+        opt.textContent = m.username;
+        opt.selected = m.user_id === preselect;
+        who.appendChild(opt);
       }
-    } catch {
-      // 离线/无权限：留空即指派自己
+      addField('指派给', who);
+      (
+        modal as HTMLElement & { _assigneeSelect?: HTMLSelectElement }
+      )._assigneeSelect = who;
     }
+  } catch {
+    // 离线/无权限：新建留空即指派自己；编辑保持原指派
   }
 
   const start = document.createElement('input');
@@ -151,7 +150,7 @@ export async function openTaskDialog(
   modal.addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const targetStatusId = Number(select.value);
-    const patch = {
+    const patch: TaskPatch = {
       title: title.value,
       description: description.value,
       start_at: fromLocalInput(start.value) ?? '',
@@ -161,6 +160,12 @@ export async function openTaskDialog(
       if (task) {
         if (targetStatusId !== task.status_id)
           await api.tasksMove(task.id, targetStatusId);
+        const who = (
+          modal as HTMLElement & { _assigneeSelect?: HTMLSelectElement }
+        )._assigneeSelect;
+        if (who && Number(who.value) !== task.assignee_id) {
+          patch.assignee_id = Number(who.value); // 仅管理员有此下拉
+        }
         await api.tasksUpdate(task.id, patch);
       } else {
         const who = (
@@ -168,6 +173,8 @@ export async function openTaskDialog(
         )._assigneeSelect;
         await api.tasksCreate({
           ...patch,
+          title: title.value,
+          description: description.value,
           status_id: targetStatusId,
           assignee_id: who ? Number(who.value) : 0,
         });
