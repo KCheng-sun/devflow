@@ -64,8 +64,12 @@ export async function handleCreate(): Promise<void> {
 export async function handleJoin(): Promise<void> {
   const input = await promptText('加入项目', '', '粘贴邀请链接或邀请码');
   if (!input) return;
+  // 兼容整条链接：只取 /join/ 后面的 token（截掉可能的 ?#/ 尾巴）
+  const token = (
+    input.includes('/join/') ? input.split('/join/')[1]! : input
+  ).split(/[?#]/)[0]!;
   try {
-    await api.joinProject(input);
+    await api.joinProject(token);
     await reloadAll();
   } catch (e) {
     alert(e instanceof Error ? e.message : String(e));
