@@ -20,20 +20,23 @@
         <button type="button" id="pm-rename" hidden>✏️ 改名</button>
         <button type="button" id="pm-delete" hidden>🗑 删除项目</button>
         <div class="pm-sep"></div>
-        <button type="button" id="pm-switch">👤 切换账号</button>
-        <button type="button" id="pm-logout">↩ 退出登录</button>
+          <button type="button" id="pm-switch">👤 切换账号</button>
+          <button type="button" id="pm-logout">↩ 退出登录</button>
+        </div>
       </div>
       <label id="scope-toggle" title="只显示指派给我的任务" hidden>
         <input type="checkbox" id="scope-mine" /> 仅看自己
       </label>
       <span class="spacer"></span>
       <button id="new-task" title="新建任务">＋</button>
-      <button id="open-menu" title="更多">⋯</button>
-      <div id="header-menu" hidden>
-        <button type="button" id="menu-members">👥 成员与邀请</button>
-        <button type="button" id="menu-archive">📦 归档</button>
-        <button type="button" id="menu-report">📝 汇报</button>
-        <button type="button" id="menu-settings">⚙ 设置</button>
+      <div class="menu-anchor">
+        <button id="open-menu" title="更多">⋯</button>
+        <div id="header-menu" hidden>
+          <button type="button" id="menu-members">👥 成员与邀请</button>
+          <button type="button" id="menu-archive">📦 归档</button>
+          <button type="button" id="menu-report">📝 汇报</button>
+          <button type="button" id="menu-settings">⚙ 设置</button>
+        </div>
       </div>
     </header>
     <div id="offline-banner" hidden>
