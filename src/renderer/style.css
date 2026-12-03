@@ -375,7 +375,7 @@ button.danger {
 /* 任务弹窗：datetime-local 空值提示 + 聚焦动效 */
 .dt-wrap {
   position: relative;
-  display: inline-block;
+  display: block; /* 与其他表单控件一致：标签在上、控件占满下一行 */
 }
 .dt-wrap input[type='datetime-local'] {
   transition:
