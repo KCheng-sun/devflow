@@ -79,8 +79,8 @@ if (started) {
 
     const createLoginWindow = () => {
       loginWindow = new BrowserWindow({
-        width: 400,
-        height: 580,
+        width: 420,
+        height: 640,
         title: 'DevFlow 登录',
         icon: makeAppIcon(),
         resizable: false,

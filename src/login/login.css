@@ -1,69 +1,95 @@
-/* class/id 的 display 会盖掉 hidden 属性的 UA 样式，统一压回来 */
-[hidden] { display: none !important; }
+/* 登录页：整窗即页面（不做浮起卡片），柔和底色 + 居中窄栏 */
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+  background: linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
+  color: #111827;
+  font-family: system-ui, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+}
 
 .login-card {
-  position: absolute;
-  inset: 0;
+  width: 320px;
+  padding: 36px 28px 28px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  width: 320px;
-  margin: auto;
-  padding: 24px;
-  background: #fff;
-  border-radius: 12px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+  gap: 14px;
 }
 
 .login-logo {
-  width: 48px;
-  height: 48px;
-  margin: 0 auto;
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 4px;
+  display: block;
 }
 
+/* 品牌行：logo 下加标题，压住页面重心 */
+.login-brand {
+  text-align: center;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+/* 分段式 tab */
 .login-tabs {
   display: flex;
   gap: 4px;
   padding: 4px;
-  background: #f3f4f6;
-  border-radius: 8px;
+  background: #e8ecf1;
+  border-radius: 10px;
 }
 
 .login-tabs button {
   flex: 1;
-  padding: 6px;
+  padding: 7px;
   border: none;
-  border-radius: 6px;
+  border-radius: 7px;
   background: transparent;
   cursor: pointer;
   font-size: 14px;
+  color: #6b7280;
+  transition: background 0.15s;
 }
 
 .login-tabs button.active {
   background: #fff;
+  color: #111827;
   font-weight: 600;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
 }
 
 .login-form {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .login-form label {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
   font-size: 13px;
-  color: #374151;
+  color: #4b5563;
 }
 
 .login-form input {
-  padding: 8px 10px;
-  border: 1px solid #d1d5db;
-  border-radius: 6px;
+  padding: 10px 12px;
+  border: 1px solid #d6dbe3;
+  border-radius: 8px;
   font-size: 14px;
+  background: #fff;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.login-form input:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
 }
 
 .login-form p {
@@ -74,23 +100,31 @@
 }
 
 .login-submit {
-  padding: 9px;
+  margin-top: 4px;
+  padding: 11px;
   border: none;
-  border-radius: 6px;
+  border-radius: 8px;
   background: #2563eb;
   color: #fff;
-  font-size: 14px;
+  font-size: 15px;
+  font-weight: 600;
   cursor: pointer;
+  transition: background 0.15s;
 }
 
 .login-submit:hover {
   background: #1d4ed8;
 }
 
+.login-submit:active {
+  background: #1e40af;
+}
+
 .login-error {
-  padding: 8px 10px;
-  border-radius: 6px;
+  padding: 9px 12px;
+  border-radius: 8px;
   background: #fef2f2;
+  border: 1px solid #fecaca;
   color: #b91c1c;
   font-size: 13px;
   line-height: 1.5;
@@ -106,26 +140,32 @@
   text-decoration: underline;
 }
 
+/* 服务器地址：沉底弱化，需要时才注意到 */
 .login-server {
+  margin-top: auto;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
   font-size: 12px;
-  color: #9ca3af;
-  border-top: 1px solid #f3f4f6;
-  padding-top: 10px;
+  color: #9aa3b2;
+  border-top: 1px solid #e5e9ef;
+  padding-top: 14px;
 }
 
 .login-server input {
-  padding: 6px 10px;
-  border: 1px solid #e5e7eb;
-  border-radius: 6px;
+  padding: 8px 10px;
+  border: 1px solid #e2e7ee;
+  border-radius: 8px;
   font-size: 13px;
   color: #6b7280;
+  background: rgba(255, 255, 255, 0.6);
 }
 
-/* 登录窗复用 body 的暗色背景（style.css 里是看板样式，这里收窄） */
-body {
-  background: #e5e7eb;
-  overflow: hidden;
+.login-server input:focus {
+  outline: none;
+  border-color: #93c5fd;
+  background: #fff;
 }
+
+/* id/class 的 display 会盖掉 hidden 属性的 UA 样式，统一压回来 */
+[hidden] { display: none !important; }
