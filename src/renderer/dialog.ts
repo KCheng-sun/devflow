@@ -1,4 +1,4 @@
-import type { Status, Task } from '../shared/types';
+import type { Status, Task } from '../shared/api-types';
 import { api } from './api';
 import { closeWithFade } from './anim';
 import { autoHideScrollbar } from './scrollbar';
@@ -17,7 +17,10 @@ function fromLocalInput(v: string): string | null {
 }
 
 /** 编辑：当前状态 + allowed_next 目标可选；新建：全部状态可选 */
-function statusOptions(task: Task | null, statuses: Status[]): { id: number; name: string }[] {
+function statusOptions(
+  task: Task | null,
+  statuses: Status[],
+): { id: number; name: string }[] {
   if (!task) return statuses.map((s) => ({ id: s.id, name: s.name }));
   const current = statuses.find((s) => s.id === task.status_id);
   const targets = statuses.filter((s) => current?.allowed_next.includes(s.id));
@@ -27,11 +30,11 @@ function statusOptions(task: Task | null, statuses: Status[]): { id: number; nam
   ];
 }
 
-export function openTaskDialog(
+export async function openTaskDialog(
   task: Task | null,
   statuses: Status[],
   refresh: () => Promise<void>,
-): void {
+): Promise<void> {
   const overlay = document.createElement('div');
   overlay.className = 'modal-overlay';
 
@@ -67,6 +70,37 @@ export function openTaskDialog(
     select.appendChild(opt);
   }
   addField('状态', select);
+
+  // v2：新建任务必须指派（服务端必填）。管理员可挑人；普通成员固定指派给自己
+  if (!task) {
+    try {
+      const [me, members] = await Promise.all([
+        api.authGetMe(),
+        api.membersList(),
+      ]);
+      const myRole = me
+        ? (members.find((m) => m.user_id === me.id)?.role ?? 'member')
+        : 'member';
+      if (myRole === 'owner' || myRole === 'admin') {
+        const who = document.createElement('select');
+        for (const m of [...members].sort((a, b) =>
+          a.username.localeCompare(b.username),
+        )) {
+          const opt = document.createElement('option');
+          opt.value = String(m.user_id);
+          opt.textContent = m.username;
+          opt.selected = me != null && m.user_id === me.id;
+          who.appendChild(opt);
+        }
+        addField('指派给', who);
+        (
+          modal as HTMLElement & { _assigneeSelect?: HTMLSelectElement }
+        )._assigneeSelect = who;
+      }
+    } catch {
+      // 离线/无权限：留空即指派自己
+    }
+  }
 
   const start = document.createElement('input');
   start.type = 'datetime-local';
@@ -120,15 +154,23 @@ export function openTaskDialog(
     const patch = {
       title: title.value,
       description: description.value,
-      start_at: fromLocalInput(start.value),
-      due_at: fromLocalInput(due.value),
+      start_at: fromLocalInput(start.value) ?? '',
+      due_at: fromLocalInput(due.value) ?? '',
     };
     try {
       if (task) {
-        if (targetStatusId !== task.status_id) await api.tasksMove(task.id, targetStatusId);
+        if (targetStatusId !== task.status_id)
+          await api.tasksMove(task.id, targetStatusId);
         await api.tasksUpdate(task.id, patch);
       } else {
-        await api.tasksCreate({ ...patch, status_id: targetStatusId });
+        const who = (
+          modal as HTMLElement & { _assigneeSelect?: HTMLSelectElement }
+        )._assigneeSelect;
+        await api.tasksCreate({
+          ...patch,
+          status_id: targetStatusId,
+          assignee_id: who ? Number(who.value) : 0,
+        });
       }
       close();
       await refresh();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Status } from '../src/shared/types';
+import type { Status } from '../src/shared/api-types';
 
 describe('shared types compile', () => {
   it('accepts a well-formed Status', () => {
@@ -8,7 +8,7 @@ describe('shared types compile', () => {
       name: '待办',
       progress_enabled: false,
       position: 1,
-      color: null,
+      color: undefined,
       is_done: false,
       allowed_next: [],
     };

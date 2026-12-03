@@ -4,14 +4,19 @@ import { makeAppIcon } from '../tray';
 let popup: BrowserWindow | null = null;
 let closeTimer: ReturnType<typeof setTimeout> | null = null;
 
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const esc = (s: string) =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /**
  * 右下角置顶小弹窗（无边框、不抢焦点，10 秒自动关闭）。
  * 点击经 will-navigate 拦截 devflow://open/<id> 转发，无需 preload。
  * shortcut: 同一时刻只保留最新一条（新弹窗顶掉旧的），通知密集时旧消息会被顶替
  */
-export function showReminderPopup(body: string, taskId: number, onOpen: (taskId: number) => void): void {
+export function showReminderPopup(
+  body: string,
+  taskId: number,
+  onOpen: (taskId: number) => void,
+): void {
   popup?.destroy();
   if (closeTimer) clearTimeout(closeTimer);
 
@@ -50,7 +55,8 @@ export function showReminderPopup(body: string, taskId: number, onOpen: (taskId:
   popup.setAlwaysOnTop(true, 'normal');
   popup.webContents.on('will-navigate', (e, url) => {
     e.preventDefault();
-    if (url.startsWith('devflow://open/')) onOpen(Number(url.slice('devflow://open/'.length)));
+    if (url.startsWith('devflow://open/'))
+      onOpen(Number(url.slice('devflow://open/'.length)));
     popup?.destroy();
     popup = null;
   });

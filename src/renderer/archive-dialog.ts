@@ -1,16 +1,17 @@
-import type { Status, Task } from '../shared/types';
+import type { Task } from '../shared/api-types';
 import { api } from './api';
 import { closeWithFade } from './anim';
 import { autoHideScrollbar } from './scrollbar';
 
-const PAGE = 50;
-
-/** 归档列表弹窗：分页浏览已归档任务，滚动触底加载；恢复可选任意状态（不走流转校验） */
-export async function openArchiveDialog(refresh: () => Promise<void>): Promise<void> {
-  const [statuses, first] = await Promise.all([api.statusesList(), api.tasksListArchivedPage(0, PAGE)]);
-  const rows: Task[] = [...first.tasks];
-  let total = first.total;
-  let loadingMore = false;
+/** 归档列表弹窗：全量已归档任务；恢复可选任意状态（不走流转校验） */
+export async function openArchiveDialog(
+  refresh: () => Promise<void>,
+): Promise<void> {
+  const [statuses, rows] = await Promise.all([
+    api.statusesList(),
+    api.tasksListArchived(),
+  ]);
+  let total = rows.length;
 
   const overlay = document.createElement('div');
   overlay.className = 'modal-overlay';
@@ -27,7 +28,7 @@ export async function openArchiveDialog(refresh: () => Promise<void>): Promise<v
   list.className = 'archive-list';
   modal.appendChild(list);
 
-  const ts = (iso: string | null) =>
+  const ts = (iso: string | null | undefined) =>
     iso
       ? new Date(iso).toLocaleString('zh-CN', {
           month: '2-digit',
@@ -109,29 +110,6 @@ export async function openArchiveDialog(refresh: () => Promise<void>): Promise<v
   };
   renderRows();
   updateHeading();
-
-  // 滚动触底加载下一页
-  modal.addEventListener(
-    'scroll',
-    () => {
-      if (loadingMore || rows.length >= total) return;
-      if (modal.scrollTop + modal.clientHeight > modal.scrollHeight - 80) {
-        loadingMore = true;
-        void api
-          .tasksListArchivedPage(rows.length, PAGE)
-          .then((page) => {
-            rows.push(...page.tasks);
-            for (const t of page.tasks) list.appendChild(buildRow(t));
-            updateHeading();
-          })
-          .catch((e: unknown) => alert(e instanceof Error ? e.message : String(e)))
-          .finally(() => {
-            loadingMore = false;
-          });
-      }
-    },
-    { passive: true },
-  );
 
   const buttons = document.createElement('div');
   buttons.className = 'modal-buttons';

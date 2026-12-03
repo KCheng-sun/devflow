@@ -1,17 +1,65 @@
-import type { Status, StatusInput, Task, TaskCreate, TaskPatch } from '../shared/types';
+import type {
+  Invite,
+  Member,
+  Project,
+  Status,
+  StatusInput,
+  Task,
+  TaskCreate,
+  TaskPatch,
+  User,
+} from '../shared/api-types';
+
+export interface CurrentProject {
+  id: number;
+  name: string;
+  role: string;
+}
 
 export interface DevflowApi {
-  tasksList(): Promise<Task[]>;
+  authLogin(
+    account: string,
+    password: string,
+    serverUrl?: string,
+  ): Promise<User>;
+  authRegister(
+    username: string,
+    email: string,
+    password: string,
+    inviteToken?: string,
+    serverUrl?: string,
+  ): Promise<User>;
+  authResend(email: string, serverUrl?: string): Promise<boolean>;
+  authLogout(): Promise<boolean>;
+  authGetServerUrl(): Promise<string>;
+  authGetMe(): Promise<User | null>;
+
+  projectsList(): Promise<Project[]>;
+  projectsCreate(name: string): Promise<Project>;
+  projectsSelect(id: number | null): Promise<CurrentProject | null>;
+  projectsInfo(): Promise<CurrentProject | null>;
+  projectsRename(name: string): Promise<boolean>;
+  projectsDelete(): Promise<boolean>;
+
+  membersList(): Promise<Member[]>;
+  membersSetRole(uid: number, role: string): Promise<boolean>;
+  membersRemove(uid: number): Promise<boolean>;
+  invitesCreate(): Promise<Invite>;
+  joinProject(token: string): Promise<boolean>;
+
+  tasksList(scope: 'mine' | 'all'): Promise<Task[]>;
   tasksCreate(input: TaskCreate): Promise<Task>;
   tasksUpdate(id: number, patch: TaskPatch): Promise<Task>;
   tasksDelete(id: number): Promise<boolean>;
-  tasksMove(id: number, targetStatusId: number): Promise<Task>;
+  tasksMove(
+    id: number,
+    targetStatusId: number,
+    columnIds?: number[],
+  ): Promise<Task>;
   tasksReorder(statusId: number, orderedIds: number[]): Promise<boolean>;
   tasksSetProgress(id: number, progress: number): Promise<Task>;
   tasksArchive(ids: number[]): Promise<boolean>;
-  tasksListArchived(): Promise<Task[]>;
-  tasksListArchivedPage(offset: number, limit: number): Promise<{ tasks: Task[]; total: number }>;
-  tasksPage(statusId: number, offset: number, limit: number): Promise<{ tasks: Task[]; total: number }>;
+  tasksListArchived(scope?: 'mine' | 'all'): Promise<Task[]>;
   tasksUnarchive(id: number, targetStatusId: number): Promise<Task>;
   reportGenerate(
     kind: 'day' | 'week' | 'month' | 'custom',

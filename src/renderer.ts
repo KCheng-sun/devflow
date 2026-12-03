@@ -6,7 +6,10 @@ import { openReportDialog } from './renderer/report-dialog';
 import { autoHideScrollbar } from './renderer/scrollbar';
 import { openTaskDialog } from './renderer/dialog';
 import { openSettingsDialog } from './renderer/settings-dialog';
-import type { Status, Task } from './shared/types';
+import { buildProjectSelect, setReloadAll } from './renderer/project-bar';
+import { openMembersDialog } from './renderer/members-dialog';
+import type { Project, Status, Task } from './shared/api-types';
+import type { CurrentProject } from './renderer/api';
 
 interface BoardState {
   tasks: Task[];
@@ -15,75 +18,143 @@ interface BoardState {
   totals: Map<number, number>;
 }
 
-const PAGE = 50;
+let project: CurrentProject | null = null;
+let projects: Project[] = [];
+let scope: 'mine' | 'all' = 'all';
+let boardState: BoardState = {
+  tasks: [],
+  statuses: [],
+  leadMinutes: 1440,
+  totals: new Map(),
+};
+let offline = false;
 
-let state: BoardState = { tasks: [], statuses: [], leadMinutes: 1440, totals: new Map() };
 const boardEl = document.getElementById('board')!;
+const bannerEl = document.getElementById('offline-banner')!;
+const projectSelect = document.getElementById(
+  'project-select',
+) as HTMLSelectElement;
+const scopeToggle = document.getElementById('scope-toggle') as HTMLLabelElement;
+const scopeMine = document.getElementById('scope-mine') as HTMLInputElement;
 autoHideScrollbar(boardEl); // 列挤不下时的横向滚动条同样只滚动时可见
 
-/** 重渲染（不重新拉取数据） */
+function setOffline(next: boolean): void {
+  if (offline === next) return;
+  offline = next;
+  bannerEl.hidden = !next;
+  document.body.classList.toggle('offline', next);
+}
+
+/** 头部按当前项目角色刷新（scope 开关与成员入口 admin+） */
+function syncHeader(): void {
+  scopeToggle.hidden = !(
+    project &&
+    (project.role === 'owner' || project.role === 'admin')
+  );
+  scopeMine.checked = scope === 'mine';
+  (document.getElementById('open-members') as HTMLElement).hidden = !project;
+  buildProjectSelect(projectSelect, projects, project, (p) => {
+    void selectProject(p.id);
+  });
+}
+
+async function selectProject(id: number | null): Promise<void> {
+  try {
+    project = await api.projectsSelect(id);
+  } catch (e) {
+    alert(e instanceof Error ? e.message : String(e));
+    project = await api.projectsSelect(null);
+  }
+  await reloadAll();
+}
+
+/** 项目列表 + 当前项目 + 看板一次刷齐 */
+async function reloadAll(): Promise<void> {
+  const [list, info] = await Promise.all([
+    api.projectsList(),
+    api.projectsInfo(),
+  ]);
+  projects = list;
+  project = info;
+  await refresh();
+  syncHeader();
+}
+
+/** 看板数据（含服务端设置） */
+async function refresh(): Promise<void> {
+  if (!project) {
+    renderEmptyState();
+    return;
+  }
+  try {
+    const [statuses, tasks, lead] = await Promise.all([
+      api.statusesList(),
+      api.tasksList(scope),
+      api.settingsGet('reminder_lead_minutes', '1440'),
+    ]);
+    setOffline(false);
+    const totals = new Map<number, number>();
+    for (const t of tasks)
+      totals.set(t.status_id, (totals.get(t.status_id) ?? 0) + 1);
+    boardState = { tasks, statuses, leadMinutes: Number(lead) || 1440, totals };
+    rerender();
+  } catch (e) {
+    setOffline(true);
+    // 项目被删/被移出：回到选择态（下次 projectsList 会发现）
+    if (e instanceof Error && e.message.includes('项目不存在')) {
+      await selectProject(null);
+    }
+  }
+}
+
+function renderEmptyState(): void {
+  boardState = {
+    tasks: [],
+    statuses: [],
+    leadMinutes: 1440,
+    totals: new Map(),
+  };
+  boardEl.replaceChildren();
+  const empty = document.createElement('div');
+  empty.className = 'empty-state';
+  if (projects.length === 0) {
+    empty.textContent =
+      '还没有项目：点左上角下拉里的「＋ 新建项目…」开始，或用「🔗 加入项目…」加入队友的项目';
+  } else {
+    empty.textContent = '从左上角选择一个项目';
+  }
+  boardEl.appendChild(empty);
+}
+
 function rerender(): void {
   renderBoard(
     boardEl,
-    state,
-    (task) => openTaskDialog(task, state.statuses, refresh),
+    boardState,
+    (task) => openTaskDialog(task, boardState.statuses, refresh),
     moveAndRefresh,
     reorderAndRefresh,
     setProgressAndRefresh,
     archiveAndRefresh,
-    fetchMore,
   );
 }
 
-let fetchingMore = false;
-/** 分页：拉某列下一页并追加渲染（保留滚动位置） */
-async function fetchMore(statusId: number): Promise<void> {
-  if (fetchingMore) return;
-  const inCol = state.tasks.filter((t) => t.status_id === statusId);
-  const total = state.totals.get(statusId) ?? inCol.length;
-  if (inCol.length >= total) return;
-  fetchingMore = true;
+async function moveAndRefresh(
+  taskId: number,
+  targetStatusId: number,
+  columnIds?: number[],
+): Promise<void> {
   try {
-    const { tasks } = await api.tasksPage(statusId, inCol.length, PAGE);
-    state = { ...state, tasks: [...state.tasks, ...tasks] };
-    rerender();
-  } finally {
-    fetchingMore = false;
-  }
-}
-
-async function refresh(): Promise<void> {
-  const [statuses, lead] = await Promise.all([
-    api.statusesList(),
-    api.settingsGet('reminder_lead_minutes', '1440'),
-  ]);
-  // 保留各列已加载条数（刷新后不丢已分页加载的内容）
-  const prevLoaded = new Map<number, number>();
-  for (const t of state.tasks) prevLoaded.set(t.status_id, (prevLoaded.get(t.status_id) ?? 0) + 1);
-  const tasks: Task[] = [];
-  const totals = new Map<number, number>();
-  await Promise.all(
-    statuses.map(async (s) => {
-      const keep = prevLoaded.get(s.id) ?? PAGE;
-      const page = await api.tasksPage(s.id, 0, Math.max(PAGE, keep));
-      tasks.push(...page.tasks);
-      totals.set(s.id, page.total);
-    }),
-  );
-  state = { tasks, statuses, leadMinutes: Number(lead) || 1440, totals };
-  rerender();
-}
-
-async function moveAndRefresh(taskId: number, targetStatusId: number): Promise<void> {
-  try {
-    await api.tasksMove(taskId, targetStatusId);
+    await api.tasksMove(taskId, targetStatusId, columnIds);
     await refresh();
   } catch (e) {
     alert(e instanceof Error ? e.message : String(e));
   }
 }
 
-async function reorderAndRefresh(statusId: number, orderedIds: number[]): Promise<void> {
+async function reorderAndRefresh(
+  statusId: number,
+  orderedIds: number[],
+): Promise<void> {
   try {
     await api.tasksReorder(statusId, orderedIds);
     await refresh();
@@ -92,7 +163,10 @@ async function reorderAndRefresh(statusId: number, orderedIds: number[]): Promis
   }
 }
 
-async function setProgressAndRefresh(taskId: number, progress: number): Promise<void> {
+async function setProgressAndRefresh(
+  taskId: number,
+  progress: number,
+): Promise<void> {
   try {
     await api.tasksSetProgress(taskId, progress);
     await refresh();
@@ -111,23 +185,54 @@ async function archiveAndRefresh(ids: number[]): Promise<void> {
 }
 
 document.getElementById('new-task')!.addEventListener('click', () => {
-  openTaskDialog(null, state.statuses, refresh);
+  if (!project) {
+    alert('请先选择一个项目');
+    return;
+  }
+  openTaskDialog(null, boardState.statuses, refresh);
 });
 document.getElementById('open-archive')!.addEventListener('click', () => {
+  if (!project) {
+    alert('请先选择一个项目');
+    return;
+  }
   void openArchiveDialog(refresh);
 });
 document.getElementById('open-report')!.addEventListener('click', () => {
-  openReportDialog();
+  if (!project) {
+    alert('请先选择一个项目');
+    return;
+  }
+  void openReportDialog();
+});
+
+document.getElementById('open-members')!.addEventListener('click', () => {
+  if (!project) {
+    alert('请先选择一个项目');
+    return;
+  }
+  void openMembersDialog();
 });
 
 document.getElementById('open-settings')!.addEventListener('click', () => {
   void openSettingsDialog(refresh);
 });
 
-// Task 8：点系统通知聚焦并打开任务
-api.onOpenTask((taskId) => {
-  const task = state.tasks.find((t) => t.id === taskId);
-  if (task) openTaskDialog(task, state.statuses, refresh);
+scopeMine.addEventListener('change', () => {
+  scope = scopeMine.checked ? 'mine' : 'all';
+  void refresh();
 });
 
-refresh();
+// 轮询：30s + 窗口重新聚焦时（多人协作下尽快看到队友的改动）
+const POLL_MS = 30_000;
+setInterval(() => void refresh(), POLL_MS);
+window.addEventListener('focus', () => void refresh());
+
+// Task 8：点系统通知聚焦并打开任务
+api.onOpenTask((taskId) => {
+  const task = boardState.tasks.find((t) => t.id === taskId);
+  if (task) openTaskDialog(task, boardState.statuses, refresh);
+});
+
+setReloadAll(reloadAll);
+reloadAll().catch(() => setOffline(true));

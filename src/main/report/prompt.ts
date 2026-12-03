@@ -1,4 +1,11 @@
-import type { TaskEvent } from '../store/events';
+/** 汇报用事件（服务端 TaskEvent 展平 + detail 解析后） */
+export interface ReportEvent {
+  task_id: number;
+  task_title: string;
+  type: string;
+  detail: Record<string, unknown>;
+  created_at: string;
+}
 
 export interface ReportTaskSnap {
   title: string;
@@ -13,7 +20,7 @@ export interface ReportInput {
   createdTasks: ReportTaskSnap[];
   completedTasks: ReportTaskSnap[];
   involvedCurrent: ReportTaskSnap[]; // 事件涉及任务的当前状态
-  events: TaskEvent[];
+  events: ReportEvent[];
 }
 
 export type PeriodKind = 'day' | 'week' | 'month' | 'custom';
@@ -31,7 +38,7 @@ const dt = (iso: string) => {
   return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 };
 
-function eventLine(e: TaskEvent): string {
+function eventLine(e: ReportEvent): string {
   const t = dt(e.created_at);
   switch (e.type) {
     case 'created':
@@ -44,17 +51,27 @@ function eventLine(e: TaskEvent): string {
       return `- ${t} 「${e.task_title}」归档`;
     case 'unarchived':
       return `- ${t} 「${e.task_title}」从归档恢复（至 ${String(e.detail.to ?? '')}）`;
+    default:
+      return `- ${t} 「${e.task_title}」${e.type}`;
   }
 }
 
 /** 组装给 LLM 的用户提示词（纯函数，测试覆盖） */
-export function buildReportPrompt(input: ReportInput, kind: PeriodKind): string {
+export function buildReportPrompt(
+  input: ReportInput,
+  kind: PeriodKind,
+): string {
   const lines: string[] = [];
-  lines.push(`时间范围：${dt(input.from)} 至 ${dt(input.to)}（${KIND_LABEL[kind]}）`);
+  lines.push(
+    `时间范围：${dt(input.from)} 至 ${dt(input.to)}（${KIND_LABEL[kind]}）`,
+  );
   lines.push('');
   lines.push('## 周期内新建的任务');
   if (input.createdTasks.length === 0) lines.push('（无）');
-  for (const t of input.createdTasks) lines.push(`- 「${t.title}」当前状态：${t.status}${t.progress > 0 ? `（进度 ${t.progress}%）` : ''}`);
+  for (const t of input.createdTasks)
+    lines.push(
+      `- 「${t.title}」当前状态：${t.status}${t.progress > 0 ? `（进度 ${t.progress}%）` : ''}`,
+    );
   lines.push('');
   lines.push('## 周期内完成的任务');
   if (input.completedTasks.length === 0) lines.push('（无）');
@@ -67,7 +84,9 @@ export function buildReportPrompt(input: ReportInput, kind: PeriodKind): string 
   lines.push('## 相关任务当前状态');
   if (input.involvedCurrent.length === 0) lines.push('（无）');
   for (const t of input.involvedCurrent) {
-    lines.push(`- 「${t.title}」：${t.status}${t.done ? '' : `，进度 ${t.progress}%`}`);
+    lines.push(
+      `- 「${t.title}」：${t.status}${t.done ? '' : `，进度 ${t.progress}%`}`,
+    );
   }
   return lines.join('\n');
 }

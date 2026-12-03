@@ -1,32 +1,38 @@
 import { describe, expect, it } from 'vitest';
 import { groupTasks } from '../src/renderer/board';
-import type { Status, Task } from '../src/shared/types';
+import type { Status, Task } from '../src/shared/api-types';
 
 const status = (id: number, position: number, name = `S${id}`): Status => ({
   id,
   name,
   position,
-  color: null,
+  color: undefined,
   is_done: false,
   progress_enabled: false,
   allowed_next: [],
 });
 
-const task = (id: number, status_id: number, over: Partial<Task> = {}): Task => ({
+const task = (
+  id: number,
+  status_id: number,
+  over: Partial<Task> = {},
+): Task => ({
   id,
+  project_id: 1,
   title: `T${id}`,
   description: '',
   status_id,
+  assignee_id: 1,
+  assignee_username: 'me',
+  created_by: 1,
   position: id,
   progress: 0,
-  archived_at: null,
-  start_at: null,
-  due_at: null,
+  archived_at: undefined,
+  start_at: undefined,
+  due_at: undefined,
   created_at: '2026-12-01T00:00:00',
   updated_at: '2026-12-01T00:00:00',
-  completed_at: null,
-  notified_upcoming: false,
-  notified_due: false,
+  completed_at: undefined,
   ...over,
 });
 

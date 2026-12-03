@@ -41,7 +41,9 @@ export function openReportDialog(): void {
     btn.textContent = k.label;
     btn.addEventListener('click', () => {
       kind = k.value;
-      periodRow.querySelectorAll('.report-kind').forEach((b) => b.classList.toggle('active', b === btn));
+      periodRow
+        .querySelectorAll('.report-kind')
+        .forEach((b) => b.classList.toggle('active', b === btn));
       customRow.hidden = kind !== 'custom';
     });
     if (k.value === 'day') btn.classList.add('active');
@@ -112,9 +114,13 @@ export function openReportDialog(): void {
       }
       custom = {
         from: new Date(`${fromInput.value}T00:00:00`).toISOString(),
-        to: new Date(`${toInput.value}T00:00:00`).getTime() <= new Date(`${fromInput.value}T00:00:00`).getTime()
-          ? new Date(new Date(`${toInput.value}T00:00:00`).getTime() + 86_400_000).toISOString()
-          : new Date(`${toInput.value}T00:00:00`).toISOString(),
+        to:
+          new Date(`${toInput.value}T00:00:00`).getTime() <=
+          new Date(`${fromInput.value}T00:00:00`).getTime()
+            ? new Date(
+                new Date(`${toInput.value}T00:00:00`).getTime() + 86_400_000,
+              ).toISOString()
+            : new Date(`${toInput.value}T00:00:00`).toISOString(),
       };
     }
     generate.disabled = true;

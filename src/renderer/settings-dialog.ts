@@ -1,4 +1,4 @@
-import type { Status, StatusInput } from '../shared/types';
+import type { Status, StatusInput } from '../shared/api-types';
 import { api } from './api';
 import { closeWithFade } from './anim';
 import { autoHideScrollbar } from './scrollbar';
@@ -24,7 +24,11 @@ function toRows(statuses: Status[]): RowState[] {
     color: s.color ?? '#9ca3af',
     isDone: s.is_done,
     progressEnabled: s.progress_enabled,
-    allowed: new Set(s.allowed_next.map((id) => keyOf.get(id)).filter((k): k is string => k !== undefined)),
+    allowed: new Set(
+      s.allowed_next
+        .map((id) => keyOf.get(id))
+        .filter((k): k is string => k !== undefined),
+    ),
   }));
 }
 
@@ -40,7 +44,9 @@ function toInput(rows: RowState[]): StatusInput[] {
   }));
 }
 
-export async function openSettingsDialog(refresh: () => Promise<void>): Promise<void> {
+export async function openSettingsDialog(
+  refresh: () => Promise<void>,
+): Promise<void> {
   const [statuses, lead, autostart] = await Promise.all([
     api.statusesList(),
     api.settingsGet('reminder_lead_minutes', '1440'),
@@ -70,7 +76,9 @@ export async function openSettingsDialog(refresh: () => Promise<void>): Promise<
     btn.textContent = t.label;
     btn.addEventListener('click', () => {
       for (const { key } of TABS) panes[key].hidden = key !== t.key;
-      tabbar.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b === btn));
+      tabbar
+        .querySelectorAll('.tab')
+        .forEach((b) => b.classList.toggle('active', b === btn));
     });
     if (t.key === 'status') btn.classList.add('active');
     tabbar.appendChild(btn);
@@ -171,7 +179,10 @@ export async function openSettingsDialog(refresh: () => Promise<void>): Promise<
       const progCb = document.createElement('input');
       progCb.type = 'checkbox';
       progCb.checked = row.progressEnabled;
-      progCb.addEventListener('change', () => (row.progressEnabled = progCb.checked));
+      progCb.addEventListener(
+        'change',
+        () => (row.progressEnabled = progCb.checked),
+      );
       prog.appendChild(progCb);
       prog.appendChild(document.createTextNode('进度'));
 
@@ -287,18 +298,20 @@ export async function openSettingsDialog(refresh: () => Promise<void>): Promise<
   const baseUrlInput = mkLlmField('API Base URL', llmBase, 'text');
   const apiKeyInput = mkLlmField('API Key', llmKey, 'password');
   const modelInput = mkLlmField('模型', llmModel, 'text');
-  const [llmTemplate] = await Promise.all([api.settingsGet('llm_report_template', '')]);
+  const llmTemplate = await api.settingsGet('llm_report_template', '');
   const tplLabel = document.createElement('label');
   tplLabel.textContent = '汇报模板示例（生成时按此风格）';
   const tplInput = document.createElement('textarea');
   tplInput.rows = 6;
   tplInput.value = llmTemplate;
-  tplInput.placeholder = '示例：\n【本周完成】\n1. xxx\n【风险与问题】\n- xxx\n【下周计划】\n1. xxx';
+  tplInput.placeholder =
+    '示例：\n【本周完成】\n1. xxx\n【风险与问题】\n- xxx\n【下周计划】\n1. xxx';
   tplLabel.appendChild(tplInput);
   llmSection.appendChild(tplLabel);
   const llmHint = document.createElement('div');
   llmHint.className = 'settings-hint';
-  llmHint.textContent = '任意 OpenAI 兼容服务（DeepSeek/Qwen/GLM/OpenAI 等），模型名自由填写';
+  llmHint.textContent =
+    '任意 OpenAI 兼容服务（DeepSeek/Qwen/GLM/OpenAI 等），模型名自由填写';
   llmSection.appendChild(llmHint);
 
   // ── 按钮 ──
@@ -319,11 +332,20 @@ export async function openSettingsDialog(refresh: () => Promise<void>): Promise<
     ev.preventDefault();
     try {
       await api.statusesSave(toInput(rows));
-      await api.settingsSet('reminder_lead_minutes', String(Math.max(1, Number(leadInput.value) || 1440)));
+      await api.settingsSet(
+        'reminder_lead_minutes',
+        String(Math.max(1, Number(leadInput.value) || 1440)),
+      );
       await api.settingsSetAutostart(autoCb.checked);
-      await api.settingsSet('llm_base_url', baseUrlInput.value.trim() || 'https://api.deepseek.com');
+      await api.settingsSet(
+        'llm_base_url',
+        baseUrlInput.value.trim() || 'https://api.deepseek.com',
+      );
       await api.settingsSet('llm_api_key', apiKeyInput.value.trim());
-      await api.settingsSet('llm_model', modelInput.value.trim() || 'deepseek-chat');
+      await api.settingsSet(
+        'llm_model',
+        modelInput.value.trim() || 'deepseek-chat',
+      );
       await api.settingsSet('llm_report_template', tplInput.value);
       closeWithFade(overlay);
       await refresh();

@@ -6,14 +6,22 @@
   </head>
   <body>
     <header>
-      <img class="app-logo" src="/src/icons/devflow.svg" alt="DevFlow">
+      <img class="app-logo" src="/src/icons/devflow.svg" alt="DevFlow" />
       <span class="app-title">DevFlow</span>
+      <select id="project-select" title="切换项目 / 项目操作"></select>
+      <label id="scope-toggle" title="只显示指派给我的任务" hidden>
+        <input type="checkbox" id="scope-mine" /> 仅看自己
+      </label>
       <span class="spacer"></span>
+      <button id="open-members" title="成员与邀请" hidden>👥</button>
       <button id="open-settings" title="设置">⚙</button>
       <button id="open-archive" title="归档">📦</button>
       <button id="open-report" title="汇报">📝</button>
       <button id="new-task" title="新建任务">＋</button>
     </header>
+    <div id="offline-banner" hidden>
+      无法连接服务器，显示的是缓存数据 · 正在重试…
+    </div>
     <main id="board"></main>
     <script type="module" src="/src/renderer.ts"></script>
   </body>
