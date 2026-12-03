@@ -148,6 +148,10 @@ body {
   right: 12px;
   width: 32px;
   height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
   border: none;
   border-radius: 8px;
   background: transparent;
