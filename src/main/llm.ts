@@ -13,7 +13,10 @@ export async function chatCompletion(cfg: {
   try {
     const res = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cfg.apiKey}` },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${cfg.apiKey}`,
+      },
       body: JSON.stringify({
         model: cfg.model,
         messages: [
@@ -28,12 +31,15 @@ export async function chatCompletion(cfg: {
       const body = await res.text().catch(() => '');
       throw new Error(`LLM 请求失败 ${res.status}: ${body.slice(0, 200)}`);
     }
-    const json = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+    const json = (await res.json()) as {
+      choices?: { message?: { content?: string } }[];
+    };
     const text = json.choices?.[0]?.message?.content;
     if (!text) throw new Error('LLM 返回为空');
     return text;
   } catch (e) {
-    if (e instanceof Error && e.name === 'AbortError') throw new Error('LLM 请求超时（120 秒）');
+    if (e instanceof Error && e.name === 'AbortError')
+      throw new Error('LLM 请求超时（120 秒）');
     throw e;
   } finally {
     clearTimeout(timer);

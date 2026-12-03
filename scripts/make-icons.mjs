@@ -10,7 +10,10 @@ const sizes = [16, 32, 48, 256];
 
 async function rgba(size) {
   return sharp(svg)
-    .resize(size, size, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+    .resize(size, size, {
+      fit: 'contain',
+      background: { r: 0, g: 0, b: 0, alpha: 0 },
+    })
     .ensureAlpha()
     .raw()
     .toBuffer();
@@ -41,7 +44,13 @@ function bmpEntry(size, rgbaTopDown) {
   return bmp;
 }
 
-const png256 = await sharp(svg).resize(256, 256, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
+const png256 = await sharp(svg)
+  .resize(256, 256, {
+    fit: 'contain',
+    background: { r: 0, g: 0, b: 0, alpha: 0 },
+  })
+  .png()
+  .toBuffer();
 
 const images = [];
 for (const s of [16, 32, 48]) images.push(bmpEntry(s, await rgba(s)));
@@ -63,7 +72,10 @@ images.forEach((buf, i) => {
   entries.writeUInt32LE(offset, e + 12);
   offset += buf.length;
 });
-writeFileSync('src/icons/devflow.ico', Buffer.concat([header, entries, ...images]));
+writeFileSync(
+  'src/icons/devflow.ico',
+  Buffer.concat([header, entries, ...images]),
+);
 
 writeFileSync(
   'src/main/icon-data.ts',

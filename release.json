@@ -1,1 +1,5 @@
-{"tag_name": "v1.0.0", "name": "devflow v1.0.0", "body": "首个发布版本。Windows 安装包（Squirrel），覆盖安装即升级。"}
+{
+  "tag_name": "v1.0.0",
+  "name": "devflow v1.0.0",
+  "body": "首个发布版本。Windows 安装包（Squirrel），覆盖安装即升级。"
+}

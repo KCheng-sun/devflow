@@ -44,9 +44,11 @@
 ### Task 1: Go 模块脚手架 + /api/health
 
 **Files:**
+
 - Create: `D:/work/my-projects/devflow-server/`（git init + go.mod）、`cmd/devflow/main.go`、`internal/server/server.go`
 
 **Interfaces:**
+
 - Produces: `server.New(cfg server.Config) *chi.Mux`；`Config{Store *store.Store, Mailer mail.Mailer, BaseURL string}`（本任务 Store/Mailer 传 nil 也可编译——见 Task 6 起接入）
 - Produces: `GET /api/health` → `200 {"status":"ok"}`
 
@@ -71,9 +73,11 @@ func TestHealth(t *testing.T) {
 ### Task 2: store 骨架 + 全量 schema
 
 **Files:**
+
 - Create: `internal/store/db.go`、`internal/store/schema.sql`、`internal/store/store_test.go`
 
 **Interfaces:**
+
 - Produces: `store.Open(path string) (*Store, error)`——exec 内嵌 schema.sql（全部 11 张表：users/sessions/verify_codes/projects/members/invites/statuses/tasks/reminders/task_events/user_settings，列定义照抄设计文档「数据模型」节），`PRAGMA foreign_keys=ON`、`busy_timeout=5000`
 - Produces: `Store.Close()`；后续任务按域文件挂方法
 
@@ -86,10 +90,12 @@ func TestHealth(t *testing.T) {
 ### Task 3: API 契约类型 + tygo 生成
 
 **Files:**
+
 - Create: `internal/types/types.go`、`tygo.conf`（devflow-server 仓库根）、`../devflow/src/shared/api-types.ts`（生成产物，提交在 devflow 仓库）
 - Test: devflow 仓库 `npx tsc --noEmit`（生成文件可编译即通过）
 
 **Interfaces:**
+
 - Produces（json tag 即 API 字段名，Task 5-12 的请求/响应全用这些）：
 
 ```go
@@ -116,9 +122,11 @@ type ErrorBody struct{ Code string `json:"code"`; Message string `json:"message"
 ### Task 4: 密码与令牌（纯函数）
 
 **Files:**
+
 - Create: `internal/auth/password.go`、`internal/auth/token.go`、`internal/auth/auth_test.go`
 
 **Interfaces:**
+
 - Produces: `auth.HashPassword(pw string) (string, error)`、`auth.VerifyPassword(hash, pw string) bool`、`auth.NewToken() (token, sha string)`（token=64 hex，sha=sha256 hex）
 
 - [ ] **Step 1: 失败测试**：Hash→Verify 往返 true；错误密码 false；两次 Hash 同密码盐不同；NewToken 两次不等长 64 hex
@@ -130,9 +138,11 @@ type ErrorBody struct{ Code string `json:"code"`; Message string `json:"message"
 ### Task 5: store 用户/会话/验证码
 
 **Files:**
-- Create: `internal/store/users.go`、`internal/store/sessions.go`、`internal/store/verify.go`（方法测试并入各文件 _test.go）
+
+- Create: `internal/store/users.go`、`internal/store/sessions.go`、`internal/store/verify.go`（方法测试并入各文件 \_test.go）
 
 **Interfaces:**
+
 - Produces:
   - `CreateUser(username, email, passwordHash string) (int64, error)`（唯一冲突返 `ErrDuplicate`）
   - `UserByEmailOrAccount(account string) (*UserRow, error)`、`UserByID(id int64) (*UserRow, error)`、`SetEmailVerified(userID int64)`
@@ -149,10 +159,12 @@ type ErrorBody struct{ Code string `json:"code"`; Message string `json:"message"
 ### Task 6: 注册/登录/登出/me + 鉴权中间件 + 限流
 
 **Files:**
+
 - Create: `internal/server/auth_handlers.go`、`internal/server/middleware.go`、`internal/server/ratelimit.go`、`internal/mail/mailer.go`（`Mailer` 接口 + `SMTPMailer`）
 - Test: `internal/server/auth_handlers_test.go`（httptest 全流程）
 
 **Interfaces:**
+
 - Consumes: Task 3 types、Task 4 auth 函数、Task 5 store 方法、Task 2 `store.Open`
 - Produces:
   - `POST /api/auth/register` {username, email, password, invite_token?} → 201 `{user}`（**不返回 token**，验证前拿不到会话）；发验证邮件；带 invite_token 则同时入项目（member）
@@ -172,10 +184,12 @@ type ErrorBody struct{ Code string `json:"code"`; Message string `json:"message"
 ### Task 7: 邮件发送 + 验证落地页 + 重发
 
 **Files:**
+
 - Create: `internal/mail/smtp.go`、`internal/server/landing.go`
 - Test: `internal/server/landing_test.go`
 
 **Interfaces:**
+
 - Consumes: Task 5 CreateVerifyCode/ConsumeVerifyCode、Task 6 Mailer
 - Produces: `GET /verify/:code` → HTML 页（成功「验证成功，请回客户端登录」/ 失败「链接已失效」）；`POST /api/auth/resend`（登录态，重发验证邮件）→ 204；`SMTPMailer`（env 配置，StartTLS）
 
@@ -188,10 +202,12 @@ type ErrorBody struct{ Code string `json:"code"`; Message string `json:"message"
 ### Task 8: 项目 + 成员 + 角色权限
 
 **Files:**
+
 - Create: `internal/store/projects.go`、`internal/store/members.go`、`internal/server/project_handlers.go`
 - Test: 对应 `_test.go`（store 层 + HTTP 层权限矩阵）
 
 **Interfaces:**
+
 - Consumes: RequireAuth
 - Produces:
   - `POST /api/projects` {name} → 201 Project（创建人 role=owner；**播种 4 个默认状态**）
@@ -212,10 +228,12 @@ type ErrorBody struct{ Code string `json:"code"`; Message string `json:"message"
 ### Task 9: 邀请链接
 
 **Files:**
+
 - Create: `internal/store/invites.go`、`internal/server/invite_handlers.go`
 - Test: 对应 `_test.go`
 
 **Interfaces:**
+
 - Consumes: Task 8 RequireProjectRole("admin")、Task 6 注册流程
 - Produces:
   - `POST /api/projects/:id/invites`（owner/admin）→ 201 Invite{URL, ExpiresAt}（URL=`<BaseURL>/join/<token>`）
@@ -232,10 +250,12 @@ type ErrorBody struct{ Code string `json:"code"`; Message string `json:"message"
 ### Task 10: 按项目状态管理（整表保存）
 
 **Files:**
+
 - Create: `internal/store/statuses.go`、`internal/server/status_handlers.go`
 - Test: 对应 `_test.go`（**移植 v1 的 tests 状态用例语义**，参考 `tests/store.statuses.test.ts` 的场景名）
 
 **Interfaces:**
+
 - Consumes: RequireProjectRole("admin")（GET 仅需成员）
 - Produces:
   - `GET /api/projects/:id/statuses` → Status[]
@@ -252,10 +272,12 @@ type ErrorBody struct{ Code string `json:"code"`; Message string `json:"message"
 ### Task 11: 任务 CRUD + 流转 + 列重排 + 事件
 
 **Files:**
+
 - Create: `internal/store/tasks.go`、`internal/store/events.go`、`internal/server/task_handlers.go`
 - Test: 对应 `_test.go`
 
 **Interfaces:**
+
 - Consumes: RequireProjectRole("member")、Task 10 状态查询、types.TaskCreate/TaskPatch/TaskMove
 - Produces:
   - `GET /api/projects/:id/tasks?scope=mine|all` → Task[]（**member 强制 mine**；mine=assignee=自己；all=全部含未指派；带 assignee_username）
@@ -275,10 +297,12 @@ type ErrorBody struct{ Code string `json:"code"`; Message string `json:"message"
 ### Task 12: 事件查询 + 用户设置 + 提醒接口
 
 **Files:**
+
 - Create: `internal/store/reminders.go`、`internal/store/settings.go`、`internal/server/misc_handlers.go`
 - Test: 对应 `_test.go`
 
 **Interfaces:**
+
 - Consumes: Task 11 store
 - Produces:
   - `GET /api/projects/:id/events?from&to`（RFC3339 过滤，member 只看自己 actor 的事件？——**不做**：member 看不到他人任务，事件同样只返回自己 actor 的）→ TaskEvent[]
@@ -296,9 +320,11 @@ type ErrorBody struct{ Code string `json:"code"`; Message string `json:"message"
 ### Task 13: 部署工件与收尾
 
 **Files:**
+
 - Create: `server/README.md`（构建/部署/备份文档）、`server/deploy/Caddyfile`、`server/deploy/devflow.service`（systemd 单元）
 
 **Interfaces:**
+
 - Consumes: 全部
 - Produces: 可交付部署说明
 

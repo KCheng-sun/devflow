@@ -34,11 +34,13 @@
 ### Task 1: 主进程 HTTP 客户端 + 本地配置/token 持久化
 
 **Files:**
+
 - Create: `src/main/net/client.ts`（不 import electron，纯 fetch，可单测）
 - Create: `src/main/net/config.ts`（userData 落盘：config.json + token.bin；薄壳不测）
 - Test: `tests/client.test.ts`
 
 **Interfaces:**
+
 - Produces: `class ApiClient { constructor(baseUrl: string); setToken(token: string): void; clearToken(): void; onUnauthorized(cb: () => void): void; }` + 全部 API 方法（login/register/resend/logout/me/getSettings/putSettings/myTasks/ackReminder/listProjects/createProject/renameProject/deleteProject/selectProject→无服务端概念、纯客户端状态/listMembers/setMemberRole/removeMember/createInvite/joinProject/listStatuses/saveStatuses/listTasks(scope, archived)/createTask/patchTask/moveTask(id, statusId, columnIds?)/setProgress/archiveBatch/unarchiveTask/deleteTask/listEvents(pid, from, to)）
 - Produces: `class ApiError extends Error { code: string; status: number }`（message 直接用服务端中文文案）
 - Produces: `config.ts`：`readConfig(): { serverUrl: string; lastProjectId?: number; migrated?: boolean; pendingMigrationProject?: number; llm?: Record<string,string> }`、`writeConfig(patch): void`、`loadToken(): string | null`、`saveToken(t): void`、`clearToken(): void`（safeStorage 加密落 `userData/token.bin`）
@@ -53,13 +55,15 @@
 ### Task 2: 登录窗口 + 认证流 + 启动门
 
 **Files:**
+
 - Modify: `forge.config.mts`（renderer 数组加 `login_window`）
 - Create: `login.html`（根目录，与 index.html 平级）、`src/login.ts`、`src/login/login-view.ts`
 - Modify: `src/main.ts`（启动逻辑：有 token 先 `GET /api/me` 验活 → 主窗；否则登录窗）
 - Modify: `src/preload.ts`（加 auth IPC）
-- Create: `src/main/auth-ipc.ts`（注册 auth:* handler）
+- Create: `src/main/auth-ipc.ts`（注册 auth:\* handler）
 
 **Interfaces:**
+
 - Produces: `registerAuthIpc(client: ApiClient): void`，IPC 通道：`auth:Login(account, password, serverUrl?)` → `User`（成功后主进程 saveToken）、`auth:Register(username, email, password, inviteToken?)` → `User`（201 即成功，提示查邮件）、`auth:Resend()` → boolean、`auth:Logout()`、`auth:GetServerUrl()` / `auth:SetServerUrl(url)`、事件 `auth:SessionChanged`（登录/登出通知主进程开/关窗口——用 ipcMain 事件或直接函数回调注入）
 - Produces: 登录页 UI：登录/注册两个页签；注册成功面板显示「验证邮件已发送（未收到？重发）」；服务器地址输入框默认 `readConfig().serverUrl`（默认 `http://localhost:8080`）
 
@@ -72,6 +76,7 @@
 ### Task 3: IPC 全量切 HTTP + 类型迁移 + 删本地 store
 
 **Files:**
+
 - Modify: `src/main/ipc.ts`（handler 全部改调 ApiClient；引入「当前项目」状态）
 - Modify: `src/preload.ts`（方法签名微调：`tasksMove(id, statusId, columnIds?)`；删 `tasksPage`/`tasksListArchivedPage`；`tasksList(scope)`）
 - Delete: `src/main/store/tasks.ts`、`statuses.ts`、`settings.ts`、`events.ts`、`src/main/db.ts`（db 打开逻辑挪进 Task 7 迁移模块）
@@ -82,6 +87,7 @@
 - Modify: `tests/board.test.ts`、`tests/types.test.ts`（import api-types）
 
 **Interfaces:**
+
 - Consumes: Task 1 ApiClient 全部方法
 - Produces: `registerIpc(client: ApiClient): { getProjectId(): number | null; setProjectId(id): void; onUnauthorized(cb): void }`——项目上下文存 main（config.lastProjectId 持久化），IPC：`projects:List`、`projects:Create(name)`、`projects:Select(id)`、`projects:Info`（当前项目 + 我的角色 + 成员）
 - Produces: settings 路由规则：`reminder_lead_minutes` → 服务端 `GET/PUT /api/me/settings`；`llm_*` / `llm_report_template` → 本地 config.llm（沿用 `settings:Get/Set` IPC 通道，内部按 key 分流）
@@ -97,6 +103,7 @@
 ### Task 4: 渲染层头部（项目/仅看自己/成员入口）+ 轮询 + 断网横幅
 
 **Files:**
+
 - Modify: `index.html`（header 加：项目下拉、仅看自己 checkbox、👥成员按钮）
 - Create: `src/renderer/project-bar.ts`（项目下拉渲染 + 新建/加入项目子菜单）
 - Modify: `src/renderer.ts`（state 加 projects/currentProject/role/scope；30s 轮询 + focus 拉取；断网横幅开关）
@@ -104,6 +111,7 @@
 - Modify: `src/renderer/style.css`（横幅/角标/下拉样式，沿用 v1 视觉）
 
 **Interfaces:**
+
 - Consumes: `projects:List/Create/Select/Info`、`tasksList(scope)`、`statusesList()`
 - Produces: `BoardState` 增 `project: { id: number; name: string; role: string } | null`、`scope: 'mine' | 'all'`；`renderProjectBar(container, projects, current, onSelect, onCreate, onJoin)`；下拉里「管理项目」子项：改名（owner，PATCH）与删除（owner，二次确认 DELETE + 回到项目选择）
 - Produces: 断网态：`refresh()` 任一请求 reject → `document.body.classList.add('offline')`（横幅 + pointer-events 禁用操作），成功后移除（Review Focus 3）
@@ -118,11 +126,13 @@
 ### Task 5: 成员/邀请弹窗 + 任务负责人下拉
 
 **Files:**
+
 - Create: `src/renderer/members-dialog.ts`
 - Modify: `src/renderer/dialog.ts`（新建/编辑任务弹窗加「负责人」select；role ≥ admin 才显示且可改，member 不可见）
 - Modify: `src/preload.ts`（`members:List/SetRole/Remove`、`invites:Create`、`join:Project`）
 
 **Interfaces:**
+
 - Consumes: `projects:Info`（成员 + 我的角色）、client 的 members/invite/join 方法
 - Produces: `openMembersDialog(project: { id, role }, onClose): void`——成员列表（角色徽标：创建人/管理员/成员）、移除按钮（按权限矩阵禁用）、任免管理员（owner）、生成邀请链接（复制 + 剩余天数）；「加入项目」= 粘贴链接 → 解析 token → `join:Project`（错误直显服务端文案，Review Focus 4）
 - Produces: 任务弹窗 assignee：`members:List` → select（默认自己）；`tasksCreate` 带 assignee_id
@@ -135,15 +145,17 @@
 ### Task 6: 提醒 ticker 改走服务端
 
 **Files:**
+
 - Modify: `src/main/reminder/ticker.ts`、`src/main/reminder/logic.ts`
 - Modify: `src/main.ts`（startTicker 接 ApiClient）
 
 **Interfaces:**
+
 - Consumes: `client.myTasks()`（`MyTask[]`：task + reminded_upcoming/reminded_due）、`client.ackReminder(taskId, kind)`
 - Produces: `findDueNotifications(tasks: { id, title, due_at, reminded_upcoming, reminded_due }[], now, leadMinutes): DueNotif[]`（纯函数，语义同 v1：逾期只发 due；`reminded_*` 对应 v1 `notified_*`）
 - Produces: `startTicker(client: ApiClient, getWin, onTick)`：每 60s `myTasks()` → 纯判定 → 逐条 `ackReminder` + toast/popup/托盘（行为不变）；lead 从 `getSettings` 拿（服务端键，经 Task 3 settings 路由）；拉取失败静默跳过本轮（断网不弹错）
 
-- [ ] **Step 1: 改 `logic.test.ts` 适配新字段名**（reminded_*，跑通）
+- [ ] **Step 1: 改 `logic.test.ts` 适配新字段名**（reminded\_\*，跑通）
 - [ ] **Step 2: 实现 ticker HTTP 化**（轮询周期 60s 不变；onTick 的逾期计数来自 myTasks）
 - [ ] **Step 3: 手工验证**：造一条 5 分钟后到期的任务 → toast + 弹窗 + 托盘 tooltip；确认后不再重复
 - [ ] **Step 4: commit** `feat: reminder ticker over server my-tasks endpoint`
@@ -151,12 +163,14 @@
 ### Task 7: v1 数据迁移
 
 **Files:**
+
 - Create: `src/main/migration/v1.ts`（读旧库 + 推服务端）
 - Create: `src/main/migration/reader.ts`（纯读，可单测）
 - Modify: `src/main.ts`（首次登录后触发）
 - Test: `tests/migration.test.ts`
 
 **Interfaces:**
+
 - Produces: `readV1Data(dbPath: string): { statuses: StatusInput[]; tasks: { columnOrder: Map<number, string[]> } & TaskCreate[]; settings: Record<string,string> } | null`（文件不存在返回 null；只读模式打开，绝不写旧文件——DatabaseSync readOnly）
 - Produces: `migrateV1(client, data, userId): Promise<number>`：建项目「个人项目」→ `saveStatuses`（v1 statuses 转 StatusInput：key 用 `s<id>`，allowed_next 的 id 转 key）→ 逐列按 position 顺序 `createTask`（assignee_id=自己）→ 返回 projectId
 - Produces: 幂等（Review Focus 5）：config 记 `pendingMigrationProject`；开始迁移先记 projectId，完成置 `migrated: true` 并清 pending；重试时若 pending 存在 → `deleteProject(pending)` 重建；主进程流程：登录成功且 `!migrated` 且旧库存在 → renderer 弹确认（新增 IPC `migration:Check` → `{ exists: boolean, taskCount: number }`、`migration:Run`）
@@ -170,10 +184,12 @@
 ### Task 8: 汇报数据改走服务端
 
 **Files:**
+
 - Modify: `src/main/report/generate.ts`（collectReportData 改从 client 拉）
 - Modify: `src/main/ipc.ts`（report:Generate 传 client + 当前项目）
 
 **Interfaces:**
+
 - Consumes: `client.listTasks(pid, 'all' | 'mine')`、`client.listEvents(pid, from, to)`、`client.listStatuses(pid)`
 - Produces: `collectReportData(client, projectId, from, to): Promise<ReportInput>`——events 换服务端 `TaskEvent`（字段同 v1 多 actor_username，prompt 不用即忽略）；createdTasks/completedTasks/involvedCurrent 从 `listTasks` 本地过滤（服务端无按时间过滤的 tasks 接口，全量拉取后客户端筛）；member 视角事件只含自己的（服务端已过滤，prompt 文案不变）
 
@@ -184,6 +200,7 @@
 ### Task 9: 收尾与全链路验收
 
 **Files:**
+
 - Modify: README（v2 登录/服务器地址说明一行）
 - Verify: `npm run lint`、`npm test`、`npm run typecheck` 全绿
 
