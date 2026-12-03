@@ -32,7 +32,12 @@ export function mountLoginView(api: LoginViewApi): void {
   let registeredEmail = '';
 
   const showError = (e: unknown) => {
-    errorEl.textContent = e instanceof Error ? e.message : String(e);
+    // 剥掉 Electron IPC 的包装前缀（Error invoking remote method '…': Error: ）
+    const raw = e instanceof Error ? e.message : String(e);
+    errorEl.textContent = raw.replace(
+      /^Error invoking remote method '[^']+': (?:Error: )?/,
+      '',
+    );
     errorEl.hidden = false;
   };
   const clearError = () => {
