@@ -40,9 +40,13 @@ export function registerIpc(client: ApiClient): ProjectContext {
   ipcMain.handle('projects:Create', (_e, name: string) =>
     client.createProject(name),
   );
-  ipcMain.handle('projects:Rename', (_e, name: string) =>
-    client.renameProject(pid(), name),
-  );
+  ipcMain.handle('projects:Rename', async (_e, name: string) => {
+    const id = pid();
+    await client.renameProject(id, name);
+    // 同步内存里的当前项目名：projects:Info 读的是这份缓存
+    if (current?.id === id) current = { ...current, name };
+    return true;
+  });
   ipcMain.handle('projects:Delete', async (_e) => {
     const id = pid();
     await client.deleteProject(id);
