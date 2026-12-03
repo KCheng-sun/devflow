@@ -1,84 +1,59 @@
 import type { Project } from '../shared/api-types';
 import { api } from './api';
-import { promptText } from './prompt';
 import type { CurrentProject } from './api';
+import { promptText } from './prompt';
 
-/** 项目下拉（含操作项：新建/加入/改名/删除）。onChange 只在选择了真实项目时回调。 */
-export function buildProjectSelect(
-  select: HTMLSelectElement,
+/** 左上角项目下拉的 DOM 锚点（index.html 里的 id） */
+export interface ProjectMenuElements {
+  triggerName: HTMLElement;
+  list: HTMLElement;
+  renameBtn: HTMLElement;
+  deleteBtn: HTMLElement;
+}
+
+/** 渲染下拉内容：当前项目名 + 项目列表（owner 绿点）+ owner 专属操作显隐 */
+export function renderProjectMenu(
+  els: ProjectMenuElements,
   projects: Project[],
   current: CurrentProject | null,
-  onChange: (p: Project) => void,
+  onSelect: (p: Project) => void,
 ): void {
-  select.replaceChildren();
+  els.triggerName.textContent = current ? current.name : '选择项目';
+  els.list.replaceChildren();
   if (projects.length === 0) {
-    const empty = document.createElement('option');
-    empty.value = '';
+    const empty = document.createElement('div');
+    empty.className = 'pm-empty';
     empty.textContent = '暂无项目';
-    empty.selected = true;
-    select.appendChild(empty);
+    els.list.appendChild(empty);
   }
   for (const p of projects) {
-    const opt = document.createElement('option');
-    opt.value = String(p.id);
-    opt.textContent = p.role === 'owner' ? `${p.name}（我创建）` : p.name;
-    opt.selected = current?.id === p.id;
-    select.appendChild(opt);
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'pm-item' + (current?.id === p.id ? ' pm-current' : '');
+    const name = document.createElement('span');
+    name.className = 'pm-name';
+    name.textContent = p.name;
+    row.appendChild(name);
+    if (p.role === 'owner') {
+      const dot = document.createElement('span');
+      dot.className = 'pm-dot';
+      dot.title = '我创建的项目';
+      row.appendChild(dot);
+    }
+    row.addEventListener('click', () => onSelect(p));
+    els.list.appendChild(row);
   }
-  const group = document.createElement('optgroup');
-  group.label = '操作';
-  const actions: [string, string][] = [
-    ['__new', '＋ 新建项目…'],
-    ['__join', '🔗 加入项目…'],
-    ['__rename', '✏️ 改名…'],
-    ['__delete', '🗑 删除项目…'],
-  ];
-  for (const [value, label] of actions) {
-    // 改名/删除仅 owner；没选项目时这两项不可用
-    if (
-      (value === '__rename' || value === '__delete') &&
-      current?.role !== 'owner'
-    )
-      continue;
-    const opt = document.createElement('option');
-    opt.value = value;
-    opt.textContent = label;
-    group.appendChild(opt);
-  }
-  select.appendChild(group);
-
-  select.onchange = () => {
-    const v = select.value;
-    // 回显当前项目（操作走完自行刷新）
-    const restore = () => {
-      select.value = current?.id != null ? String(current.id) : '';
-    };
-    if (v === '__new') {
-      void handleCreate().then(() => restore(), restore);
-      return;
-    }
-    if (v === '__join') {
-      void handleJoin().then(() => restore(), restore);
-      return;
-    }
-    if (v === '__rename') {
-      void handleRename(current).then(() => restore(), restore);
-      return;
-    }
-    if (v === '__delete') {
-      void handleDelete(current).then(() => restore(), restore);
-      return;
-    }
-    const p = projects.find((x) => x.id === Number(v));
-    if (p) onChange(p);
-  };
+  // 改名/删除仅 owner 且已选中项目
+  const owner = current != null && current.role === 'owner';
+  els.renameBtn.hidden = !owner;
+  els.deleteBtn.hidden = !owner;
 }
 
 export async function handleCreate(): Promise<void> {
   const name = await promptText('新项目名称');
   if (!name) return;
   try {
-    const p = await api.projectsCreate(name.trim());
+    const p = await api.projectsCreate(name);
     await api.projectsSelect(p.id); // 建完即选中
     await reloadAll();
   } catch (e) {
@@ -97,19 +72,23 @@ export async function handleJoin(): Promise<void> {
   }
 }
 
-async function handleRename(current: CurrentProject | null): Promise<void> {
+export async function handleRename(
+  current: CurrentProject | null,
+): Promise<void> {
   if (!current) return;
   const name = await promptText('项目新名称', current.name);
-  if (!name) return;
+  if (!name || name === current.name) return;
   try {
-    await api.projectsRename(name.trim());
+    await api.projectsRename(name);
     await reloadAll();
   } catch (e) {
     alert(e instanceof Error ? e.message : String(e));
   }
 }
 
-async function handleDelete(current: CurrentProject | null): Promise<void> {
+export async function handleDelete(
+  current: CurrentProject | null,
+): Promise<void> {
   if (!current) return;
   if (
     !confirm(

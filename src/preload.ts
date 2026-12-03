@@ -23,6 +23,7 @@ contextBridge.exposeInMainWorld('devflow', {
   authLogout: () => ipcRenderer.invoke('auth:Logout'),
   authGetServerUrl: () => ipcRenderer.invoke('auth:GetServerUrl'),
   authGetMe: () => ipcRenderer.invoke('auth:Me'),
+  appQuit: () => ipcRenderer.invoke('app:Quit'),
 
   projectsList: () => ipcRenderer.invoke('projects:List'),
   projectsCreate: (name: string) => ipcRenderer.invoke('projects:Create', name),

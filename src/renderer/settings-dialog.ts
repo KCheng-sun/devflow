@@ -317,15 +317,6 @@ export async function openSettingsDialog(
   // ── 按钮 ──
   const buttons = document.createElement('div');
   buttons.className = 'modal-buttons';
-  const logout = document.createElement('button');
-  logout.type = 'button';
-  logout.className = 'danger logout-btn';
-  logout.textContent = '退出登录';
-  logout.addEventListener('click', async () => {
-    if (!confirm('退出当前账号并回到登录页？')) return;
-    closeWithFade(overlay);
-    await api.authLogout(); // 主进程：关主窗重开登录窗
-  });
   const cancel = document.createElement('button');
   cancel.type = 'button';
   cancel.textContent = '取消';
@@ -334,7 +325,7 @@ export async function openSettingsDialog(
   save.type = 'submit';
   save.className = 'primary';
   save.textContent = '保存';
-  buttons.append(logout, cancel, save);
+  buttons.append(cancel, save);
   modal.append(tabbar, ...TABS.map((t) => panes[t.key]!), buttons);
 
   modal.addEventListener('submit', async (ev) => {

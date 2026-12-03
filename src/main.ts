@@ -1,4 +1,4 @@
-import { app, BrowserWindow, Menu } from 'electron';
+import { app, BrowserWindow, ipcMain, Menu } from 'electron';
 import path from 'node:path';
 import started from 'electron-squirrel-startup';
 import { registerIpc } from './main/ipc';
@@ -175,6 +175,12 @@ if (started) {
         onLogin: enterApp,
         onLogout: exitApp,
         onUnauthorized: exitApp,
+      });
+      // 退出登录（项目下拉里）：吊销会话 + 清 token 后直接退出程序，不回登录窗
+      ipcMain.handle('app:Quit', async () => {
+        await performLogout(client, { onLogout: () => {} });
+        app.quit();
+        return true;
       });
       if (await restoreSession(client)) {
         await enterApp();

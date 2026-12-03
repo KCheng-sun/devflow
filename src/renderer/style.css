@@ -700,9 +700,86 @@ button.danger {
 }
 
 /* v2：项目栏 / 指派人 / 空态 / 断网横幅 */
-#project-select {
-  margin-left: 8px;
-  max-width: 220px;
+#project-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 240px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+#project-trigger #project-trigger-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+#project-trigger .chev {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+/* 左上角项目下拉浮层（同 ⋯ 菜单风格） */
+#project-menu {
+  position: fixed;
+  top: 48px;
+  left: 12px;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  min-width: 190px;
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: 4px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+#project-menu button {
+  border: none;
+  background: none;
+  text-align: left;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-family: inherit;
+  cursor: pointer;
+}
+#project-menu button:hover {
+  background: rgba(37, 99, 235, 0.08);
+}
+.pm-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pm-item .pm-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pm-item.pm-current {
+  color: var(--accent);
+  font-weight: 600;
+}
+.pm-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #16a34a;
+}
+.pm-empty {
+  padding: 8px 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.pm-sep {
+  height: 1px;
+  margin: 4px 8px;
+  background: var(--border);
 }
 
 /* 右上角 ⋯ 菜单浮层 */
@@ -894,9 +971,4 @@ body.offline main {
   outline: none;
   border-color: var(--accent);
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
-}
-
-/* 设置弹窗：退出登录推到最左，与 取消/保存 分开 */
-.modal-buttons .logout-btn {
-  margin-right: auto;
 }

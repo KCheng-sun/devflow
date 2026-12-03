@@ -7,9 +7,11 @@ import { autoHideScrollbar } from './renderer/scrollbar';
 import { openTaskDialog } from './renderer/dialog';
 import { openSettingsDialog } from './renderer/settings-dialog';
 import {
-  buildProjectSelect,
   handleCreate,
+  handleDelete,
   handleJoin,
+  handleRename,
+  renderProjectMenu,
   setReloadAll,
 } from './renderer/project-bar';
 import { openMembersDialog } from './renderer/members-dialog';
@@ -36,9 +38,13 @@ let offline = false;
 
 const boardEl = document.getElementById('board')!;
 const bannerEl = document.getElementById('offline-banner')!;
-const projectSelect = document.getElementById(
-  'project-select',
-) as HTMLSelectElement;
+const projectMenu = document.getElementById('project-menu')!;
+const projectEls = {
+  triggerName: document.getElementById('project-trigger-name')!,
+  list: document.getElementById('project-list')!,
+  renameBtn: document.getElementById('pm-rename')!,
+  deleteBtn: document.getElementById('pm-delete')!,
+};
 const scopeToggle = document.getElementById('scope-toggle') as HTMLLabelElement;
 const scopeMine = document.getElementById('scope-mine') as HTMLInputElement;
 autoHideScrollbar(boardEl); // 列挤不下时的横向滚动条同样只滚动时可见
@@ -58,8 +64,7 @@ function syncHeader(): void {
   );
   scopeMine.checked = scope === 'mine';
   (document.getElementById('menu-members') as HTMLElement).hidden = !project;
-  projectSelect.hidden = !project; // 无选中项目藏下拉，主区给入口
-  buildProjectSelect(projectSelect, projects, project, (p) => {
+  renderProjectMenu(projectEls, projects, project, (p) => {
     void selectProject(p.id);
   });
 }
@@ -260,6 +265,30 @@ document.getElementById('menu-members')!.addEventListener(
 document
   .getElementById('menu-settings')!
   .addEventListener('click', () => void openSettingsDialog(refresh));
+
+// 左上角项目下拉：点按钮开合，点外部/选完项收起（菜单项点击冒泡到 document）
+document.getElementById('project-trigger')!.addEventListener('click', (e) => {
+  e.stopPropagation();
+  projectMenu.hidden = !projectMenu.hidden;
+});
+document
+  .getElementById('pm-create')!
+  .addEventListener('click', () => void handleCreate());
+document
+  .getElementById('pm-join')!
+  .addEventListener('click', () => void handleJoin());
+document
+  .getElementById('pm-rename')!
+  .addEventListener('click', () => void handleRename(project));
+document
+  .getElementById('pm-delete')!
+  .addEventListener('click', () => void handleDelete(project));
+document
+  .getElementById('pm-switch')!
+  .addEventListener('click', () => void api.authLogout());
+document
+  .getElementById('pm-logout')!
+  .addEventListener('click', () => void api.appQuit());
 
 scopeMine.addEventListener('change', () => {
   scope = scopeMine.checked ? 'mine' : 'all';

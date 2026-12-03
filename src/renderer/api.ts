@@ -33,6 +33,7 @@ export interface DevflowApi {
   authLogout(): Promise<boolean>;
   authGetServerUrl(): Promise<string>;
   authGetMe(): Promise<User | null>;
+  appQuit(): Promise<boolean>;
 
   projectsList(): Promise<Project[]>;
   projectsCreate(name: string): Promise<Project>;
