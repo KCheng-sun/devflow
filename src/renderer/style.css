@@ -950,6 +950,9 @@ body.offline main {
   gap: 6px;
   align-items: flex-start;
 }
+.invite-out:empty {
+  display: none; /* 未生成链接前不占位 */
+}
 .invite-out {
   font-size: 12px;
   word-break: break-all;
