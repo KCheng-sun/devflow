@@ -1,3 +1,6 @@
+/* id/class 的 display 会盖掉 hidden 属性的 UA 样式，统一压回来 */
+[hidden] { display: none !important; }
+
 :root {
   --border: #e2e2e2;
   --text: #2b2b2b;

@@ -1,3 +1,6 @@
+/* class/id 的 display 会盖掉 hidden 属性的 UA 样式，统一压回来 */
+[hidden] { display: none !important; }
+
 .login-card {
   position: absolute;
   inset: 0;
