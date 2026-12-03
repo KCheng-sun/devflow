@@ -13,11 +13,14 @@
         <input type="checkbox" id="scope-mine" /> 仅看自己
       </label>
       <span class="spacer"></span>
-      <button id="open-members" title="成员与邀请" hidden>👥</button>
-      <button id="open-settings" title="设置">⚙</button>
-      <button id="open-archive" title="归档">📦</button>
-      <button id="open-report" title="汇报">📝</button>
       <button id="new-task" title="新建任务">＋</button>
+      <button id="open-menu" title="更多">⋯</button>
+      <div id="header-menu" hidden>
+        <button type="button" id="menu-members">👥 成员与邀请</button>
+        <button type="button" id="menu-archive">📦 归档</button>
+        <button type="button" id="menu-report">📝 汇报</button>
+        <button type="button" id="menu-settings">⚙ 设置</button>
+      </div>
     </header>
     <div id="offline-banner" hidden>
       无法连接服务器，显示的是缓存数据 · 正在重试…

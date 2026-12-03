@@ -1,7 +1,11 @@
 import { closeWithFade } from './anim';
 
 /** DOM 版单行输入框：Electron 渲染进程不支持 window.prompt（静默返回 undefined） */
-export function promptText(title: string, initial = '', placeholder = ''): Promise<string | null> {
+export function promptText(
+  title: string,
+  initial = '',
+  placeholder = '',
+): Promise<string | null> {
   return new Promise((resolve) => {
     const overlay = document.createElement('div');
     overlay.className = 'modal-overlay';

@@ -6,7 +6,12 @@ import { openReportDialog } from './renderer/report-dialog';
 import { autoHideScrollbar } from './renderer/scrollbar';
 import { openTaskDialog } from './renderer/dialog';
 import { openSettingsDialog } from './renderer/settings-dialog';
-import { buildProjectSelect, handleCreate, handleJoin, setReloadAll } from './renderer/project-bar';
+import {
+  buildProjectSelect,
+  handleCreate,
+  handleJoin,
+  setReloadAll,
+} from './renderer/project-bar';
 import { openMembersDialog } from './renderer/members-dialog';
 import type { Project, Status, Task } from './shared/api-types';
 import type { CurrentProject } from './renderer/api';
@@ -52,7 +57,7 @@ function syncHeader(): void {
     (project.role === 'owner' || project.role === 'admin')
   );
   scopeMine.checked = scope === 'mine';
-  (document.getElementById('open-members') as HTMLElement).hidden = !project;
+  (document.getElementById('menu-members') as HTMLElement).hidden = !project;
   projectSelect.hidden = !project; // 无选中项目藏下拉，主区给入口
   buildProjectSelect(projectSelect, projects, project, (p) => {
     void selectProject(p.id);
@@ -223,32 +228,38 @@ document.getElementById('new-task')!.addEventListener('click', () => {
   }
   openTaskDialog(null, boardState.statuses, refresh);
 });
-document.getElementById('open-archive')!.addEventListener('click', () => {
+// ⋯ 菜单：点按钮开合，点外部/选完项收起
+const headerMenu = document.getElementById('header-menu')!;
+document.getElementById('open-menu')!.addEventListener('click', (e) => {
+  e.stopPropagation();
+  headerMenu.hidden = !headerMenu.hidden;
+});
+document.addEventListener('click', () => {
+  headerMenu.hidden = true;
+});
+const needProject = (action: () => void) => () => {
   if (!project) {
     alert('请先选择一个项目');
     return;
   }
-  void openArchiveDialog(refresh);
-});
-document.getElementById('open-report')!.addEventListener('click', () => {
-  if (!project) {
-    alert('请先选择一个项目');
-    return;
-  }
-  void openReportDialog();
-});
+  action();
+};
 
-document.getElementById('open-members')!.addEventListener('click', () => {
-  if (!project) {
-    alert('请先选择一个项目');
-    return;
-  }
-  void openMembersDialog();
-});
-
-document.getElementById('open-settings')!.addEventListener('click', () => {
-  void openSettingsDialog(refresh);
-});
+document.getElementById('menu-archive')!.addEventListener(
+  'click',
+  needProject(() => void openArchiveDialog(refresh)),
+);
+document.getElementById('menu-report')!.addEventListener(
+  'click',
+  needProject(() => void openReportDialog()),
+);
+document.getElementById('menu-members')!.addEventListener(
+  'click',
+  needProject(() => void openMembersDialog()),
+);
+document
+  .getElementById('menu-settings')!
+  .addEventListener('click', () => void openSettingsDialog(refresh));
 
 scopeMine.addEventListener('change', () => {
   scope = scopeMine.checked ? 'mine' : 'all';

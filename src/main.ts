@@ -2,7 +2,11 @@ import { app, BrowserWindow, Menu } from 'electron';
 import path from 'node:path';
 import started from 'electron-squirrel-startup';
 import { registerIpc } from './main/ipc';
-import { registerAuthIpc, restoreSession } from './main/auth-ipc';
+import {
+  performLogout,
+  registerAuthIpc,
+  restoreSession,
+} from './main/auth-ipc';
 import { startTicker } from './main/reminder/ticker';
 import {
   createTray,
@@ -20,11 +24,15 @@ let loginWindow: BrowserWindow | null = null;
 let stopTicker: (() => void) | null = null;
 
 // 未捕获异常兜底：forge 吞掉部分输出，这里保证可见
-process.on('unhandledRejection', (e) => console.error('[unhandledRejection]', e));
+process.on('unhandledRejection', (e) =>
+  console.error('[unhandledRejection]', e),
+);
 process.on('uncaughtException', (e) => console.error('[uncaughtException]', e));
 
 // 未捕获异常兑底：forge 会吞掉部分输出，这里保证可见
-process.on('unhandledRejection', (e) => console.error('[unhandledRejection]', e));
+process.on('unhandledRejection', (e) =>
+  console.error('[unhandledRejection]', e),
+);
 process.on('uncaughtException', (e) => console.error('[uncaughtException]', e));
 
 // Handle creating/removing shortcuts on Windows when installing/uninstalling.
@@ -133,7 +141,10 @@ if (started) {
         }
         await projectCtx.select(target).catch(() => {});
         createMainWindow();
-        createTray(() => mainWindow);
+        createTray(
+          () => mainWindow,
+          () => void performLogout(client, { onLogout: exitApp }),
+        );
         stopTicker?.();
         stopTicker = startTicker(client, () => mainWindow, updateTrayTooltip);
       } else {

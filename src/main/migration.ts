@@ -66,8 +66,9 @@ export async function migrateV1Data(
     // shortcut: v1 允许零完成态（服务端必拒），挑一个补成完成态——名字带“完成”优先，否则取末位
     if (!statuses.some((s) => s.is_done === 1)) {
       const target =
-        statuses.find((s) => s.name.includes('完成') || s.name.includes('已')) ??
-        statuses[statuses.length - 1];
+        statuses.find(
+          (s) => s.name.includes('完成') || s.name.includes('已'),
+        ) ?? statuses[statuses.length - 1];
       target.is_done = 1;
     }
 

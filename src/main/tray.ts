@@ -20,11 +20,15 @@ export function makeAppIcon(): NativeImage {
 
 let tray: Tray | null = null;
 
-export function createTray(getWin: () => BrowserWindow | null): Tray {
+export function createTray(
+  getWin: () => BrowserWindow | null,
+  onSwitchAccount?: () => void,
+): Tray {
   tray = new Tray(appIcon.resize({ width: 16, height: 16 }));
   tray.setToolTip('DevFlow');
   const menu = Menu.buildFromTemplate([
     { label: '显示主窗口', click: () => showMain(getWin()) },
+    { label: '切换账号', click: () => onSwitchAccount?.() },
     { type: 'separator' },
     { label: '退出', click: () => app.quit() },
   ]);

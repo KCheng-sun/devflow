@@ -82,15 +82,7 @@ export function registerAuthIpc(client: ApiClient, hooks: AuthHooks): void {
   );
 
   ipcMain.handle('auth:Logout', async () => {
-    try {
-      await client.logout(); // 服务端吊销；网络失败也照常本地登出
-    } catch {
-      // 离线登出：本地照清
-    }
-    currentUser = null;
-    clearToken();
-    client.clearToken();
-    hooks.onLogout();
+    await performLogout(client, hooks);
     return true;
   });
 
@@ -111,4 +103,20 @@ export async function restoreSession(client: ApiClient): Promise<boolean> {
     client.clearToken();
     return false;
   }
+}
+
+/** 登出/切换账号共用：吊销会话（尽力）→ 清本地 token → 回登录窗 */
+export async function performLogout(
+  client: ApiClient,
+  hooks: Pick<AuthHooks, 'onLogout'>,
+): Promise<void> {
+  try {
+    await client.logout(); // 服务端吊销；网络失败也照常本地登出
+  } catch {
+    // 离线登出：本地照清
+  }
+  currentUser = null;
+  clearToken();
+  client.clearToken();
+  hooks.onLogout();
 }
