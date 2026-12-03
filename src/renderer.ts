@@ -241,6 +241,7 @@ document.getElementById('open-menu')!.addEventListener('click', (e) => {
 });
 document.addEventListener('click', () => {
   headerMenu.hidden = true;
+  projectMenu.hidden = true;
 });
 const needProject = (action: () => void) => () => {
   if (!project) {
