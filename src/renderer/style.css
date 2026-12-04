@@ -835,6 +835,13 @@ button.danger {
 #pm-logout .mi-icon {
   color: var(--red);
 }
+#menu-members .mi-icon {
+  color: var(--accent);
+}
+#menu-archive .mi-icon,
+#menu-report .mi-icon {
+  color: var(--orange);
+}
 .mi-label {
   flex: 1;
 }
