@@ -821,6 +821,20 @@ button.danger {
   width: 15px;
   height: 15px;
 }
+
+/* 图标语义色：主动作=强调蓝，危险=红，其余=弱化灰（默认灰在前，红蓝在后盖过） */
+#project-menu .mi-icon,
+#header-menu .mi-icon {
+  color: var(--muted);
+}
+#pm-create .mi-icon,
+#pm-join .mi-icon {
+  color: var(--accent);
+}
+#pm-delete .mi-icon,
+#pm-logout .mi-icon {
+  color: var(--red);
+}
 .mi-label {
   flex: 1;
 }
