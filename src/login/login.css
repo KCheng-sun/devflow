@@ -227,3 +227,32 @@ body {
 [hidden] {
   display: none !important;
 }
+
+/* 键盘焦点 / 按压 / 禁用 / 弱动效（与主窗同规范） */
+button:focus-visible,
+select:focus-visible,
+[tabindex]:focus-visible,
+label:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 1px;
+}
+input:focus {
+  border-color: #2563eb;
+}
+button:active:not(:disabled) {
+  filter: brightness(0.94);
+}
+button:disabled,
+input:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
