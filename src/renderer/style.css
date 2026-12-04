@@ -815,9 +815,11 @@ button.danger {
   height: 18px;
   display: inline-flex;
   align-items: center;
-  justify-content: center; /* icon 宽窄不一：固定格子 + 几何居中，右侧文字起点对齐 */
-  font-size: 13px;
-  line-height: 1;
+  justify-content: center; /* 固定格子 + 几何居中，右侧文字起点对齐 */
+}
+.mi-icon svg {
+  width: 15px;
+  height: 15px;
 }
 .mi-label {
   flex: 1;
