@@ -838,6 +838,9 @@ button.danger {
 #menu-members .mi-icon {
   color: var(--accent);
 }
+#pm-switch .mi-icon {
+  color: var(--orange);
+}
 #menu-archive .mi-icon {
   color: var(--orange);
 }
