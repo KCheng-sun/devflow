@@ -802,6 +802,23 @@ button.danger {
   border-radius: 8px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
 }
+#project-menu button,
+#header-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+}
+.mi-icon {
+  flex: none;
+  width: 18px;
+  line-height: 1;
+  text-align: center; /* icon 宽窄不一：固定格子，右侧文字起点对齐 */
+}
+.mi-label {
+  flex: 1;
+}
+
 #project-menu button {
   border: none;
   background: none;
