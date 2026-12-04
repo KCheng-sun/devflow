@@ -838,9 +838,11 @@ button.danger {
 #menu-members .mi-icon {
   color: var(--accent);
 }
-#menu-archive .mi-icon,
-#menu-report .mi-icon {
+#menu-archive .mi-icon {
   color: var(--orange);
+}
+#menu-report .mi-icon {
+  color: var(--success);
 }
 .mi-label {
   flex: 1;
